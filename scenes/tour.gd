@@ -1,5 +1,7 @@
 extends Node
 ## Coordinates inputs and the two mutually exclusive camera modes.
+const BACKGROUND_FPS := 15
+var _foreground_fps := -1
 var plaza:Node3D
 var camera:Camera3D
 var walking:=false
@@ -99,6 +101,17 @@ func _notification(what: int) -> void:
         dragging = false
         if walking:
             Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+        # Only limit rendering. Preserve custom caps, including zero (unlimited).
+        if _foreground_fps < 0 and Engine.get_write_movie_path().is_empty() \
+                and (Engine.max_fps == 0 or Engine.max_fps > BACKGROUND_FPS):
+            _foreground_fps = Engine.max_fps
+            Engine.max_fps = BACKGROUND_FPS
+    elif what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_EXIT_TREE:
+        if _foreground_fps >= 0:
+            Engine.max_fps = _foreground_fps
+            _foreground_fps = -1
+            if what == NOTIFICATION_APPLICATION_FOCUS_IN:
+                hud.reset_meter()
 
 func _input(event:InputEvent) -> void:
     # Dragging into the map should never leave the orbit control latched.

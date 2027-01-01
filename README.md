@@ -30,7 +30,9 @@
 
 小地图和展开图随游戏时段切换配色。观赏模式的小人表示步行起点。步行时玩家位于小图中央，超出范围的目标会在边缘标出方向。大地图显示公交站、地铁口及两处入口的到访状态。金线是两个商场之间的预设步行路线，距离为直线距离。
 
-默认 2560 × 1440，60 FPS 上限。均衡模式在超过 300 万像素时使用 2× MSAA，其余尺寸使用 4×。精细模式始终使用 4×。画面保留窗口分辨率，雨天倒影由低分辨率镜像视角近似。
+默认 2560 × 1440，前台上限 60 FPS。切到其他应用时，游戏会把帧率限制在 15 FPS 以内，交通和时间照常运行。切回来后恢复原来的帧率上限。
+
+游戏启动时用首帧预热 4× 抗锯齿。之后均衡模式在超过 300 万像素时使用 2× MSAA，其余尺寸使用 4×。精细模式始终使用 4×。画面保留窗口分辨率，雨天倒影由低分辨率镜像视角近似。
 
 ![万象城傍晚](views/mixc_dusk.png)
 
@@ -45,7 +47,7 @@
 
 ## 运行检查
 
-在项目根目录执行。测试使用独立到访记录。最后两项需要图形环境，性能测试时保持窗口可见。
+在项目根目录执行。测试使用独立到访记录。最后三项需要图形环境，性能测试时保持游戏在前台。`--quality-switch` 单独测量雨夜首次和再次按 Q 后 40 帧内的最长帧耗时及新增渲染管线特化编译次数。
 
 ```sh
 godot --headless --path . --import
@@ -57,6 +59,7 @@ godot --headless --path . --script res://checks/traffic.gd
 godot --headless --path . --script res://checks/v03.gd
 godot --headless --path . --script res://checks/minimap.gd
 godot --path . --script res://checks/performance.gd
+godot --path . --resolution 2560x1440 --script res://checks/performance.gd -- --quality-switch
 godot --path . --resolution 2560x1440 -- --stills
 ```
 

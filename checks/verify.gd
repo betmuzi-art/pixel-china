@@ -26,11 +26,24 @@ func _screen(file: String) -> void:
         await RenderingServer.frame_post_draw
     root.get_texture().get_image().save_png(OS.get_environment("TMPDIR").path_join("plaza_"+file+".png"))
 
+func _check_focus_limit(tour: Node) -> void:
+    var saved := Engine.max_fps
+    var expected := {60: 15, 0: 15, 10: 10}
+    for limit in expected:
+        Engine.max_fps = limit
+        tour.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+        tour.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+        check(Engine.max_fps == expected[limit], "Background frame limit")
+        tour.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+        check(Engine.max_fps == limit, "Foreground frame limit was not restored")
+    Engine.max_fps = saved
+
 func _run() -> void:
     var game := load("res://scenes/plaza.tscn").instantiate() as Node3D
     root.add_child(game)
     await process_frame
     var tour := game.get_node("Tour")
+    if not visual: _check_focus_limit(tour)
     var camera := game.get_node("Camera") as Camera3D
     var body := game.get_node("Observer") as CharacterBody3D
     check(camera.current and game.paints.size()==game.KINDS.size(), "Missing material group or camera")

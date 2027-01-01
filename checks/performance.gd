@@ -17,9 +17,12 @@ func _run() -> void:
     var camera := plaza.get_node("Camera") as Camera3D
     var tour := plaza.get_node("Tour")
     tour.help.hide()
-    await process_frame
+    await RenderingServer.frame_post_draw
     print("Window ", root.size, "  3D scale ", root.scaling_3d_scale, "  MSAA ", 1 << root.msaa_3d, "x")
     plaza.cycle=false
+    if "--quality-switch" in OS.get_cmdline_user_args():
+        await _quality_switch(plaza, tour)
+        return
     for phase in ["day", "dusk", "rain"]:
         plaza._set_hour(phase!="day")
         plaza.weather.wet(phase=="rain",true)
@@ -42,6 +45,10 @@ func _run() -> void:
                     camera.basis = initial.basis.rotated(Vector3.UP,0.11*f)
                 await RenderingServer.frame_post_draw
                 var now := Time.get_ticks_usec()
+                if not root.has_focus():
+                    push_error("Window lost focus during %s / %s. Background FPS limit invalidates the sample." % [phase, scene])
+                    quit(1)
+                    return
                 frame_ms.append((now-last)*.001)
                 last = now
             frame_ms.sort()
@@ -50,4 +57,36 @@ func _run() -> void:
                 frame_ms[FRAMES/2], frame_ms[int(FRAMES*.95)],frame_ms[FRAMES-1]])
             if "--save-meter" in OS.get_cmdline_user_args() and scene in ["plaza","mixc"]:
                 root.get_texture().get_image().save_png(ProjectSettings.globalize_path("res://views/fps_%s_%s.png" % [scene,phase]))
+    quit()
+
+func _quality_switch(plaza: Node3D, tour: Node) -> void:
+    if root.msaa_3d != Viewport.MSAA_2X:
+        push_error("Use a window over 3 million pixels to test switching 2x / 4x MSAA.")
+        quit(1)
+        return
+    tour.bookmark(0)
+    plaza._set_hour(true)
+    plaza.weather.wet(true, true)
+    for i in range(WARMUP): await RenderingServer.frame_post_draw
+    # Include the transition itself, especially the first two frames after Q.
+    for samples in [Viewport.MSAA_4X, Viewport.MSAA_2X, Viewport.MSAA_4X]:
+        var prior := Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION)
+        var peak := 0
+        var last := Time.get_ticks_usec()
+        for down in [true, false]:
+            var event := InputEventKey.new()
+            event.keycode = KEY_Q
+            event.pressed = down
+            root.push_input(event)
+        for i in range(40):
+            await RenderingServer.frame_post_draw
+            var now := Time.get_ticks_usec()
+            peak = maxi(peak, now - last)
+            last = now
+            if not root.has_focus() or root.msaa_3d != samples:
+                push_error("Window lost focus or the requested MSAA level did not apply.")
+                quit(1)
+                return
+        var compiled := Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION) - prior
+        print("Q to %dx  max %.2f ms  new pipeline specializations %d" % [1 << samples, peak * .001, compiled])
     quit()

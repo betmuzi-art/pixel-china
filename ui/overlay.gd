@@ -119,6 +119,9 @@ func notify(text:String) -> void:
 
 func toggle_meter() -> void:
     meter.visible=not meter.visible
+    reset_meter()
+
+func reset_meter() -> void:
     sample_start_us=0
     frame_count=0
     meter.text="… FPS"

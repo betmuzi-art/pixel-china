@@ -26,6 +26,7 @@ var evening := false
 var lights: Array[OmniLight3D] = []
 
 func _ready() -> void:
+    var args := OS.get_cmdline_user_args()
     var centre:Array=city.transport.center
     paint("Road").set_shader_parameter("junction",Vector2(centre[0],centre[1]))
     paint("Road").set_shader_parameter("half_width",city.transport.road_half_width)
@@ -34,7 +35,12 @@ func _ready() -> void:
         if item is Node3D:
             _paint(item)
     get_window().size_changed.connect(_fit_samples)
-    _fit_samples()
+    # The project starts at 4x. Render once at that setting to warm the actual
+    # window's MSAA buffers and pipelines before switching to balanced mode.
+    if DisplayServer.get_name()=="headless" or "--stills" in args or not Engine.get_write_movie_path().is_empty():
+        _fit_samples()
+    else:
+        RenderingServer.frame_post_draw.connect(_fit_samples, CONNECT_ONE_SHOT)
     _environment()
     _practicals()
     _view(city.start_view)
@@ -50,7 +56,6 @@ func _ready() -> void:
     weather.setup(self)
     _set_hour(false)
     cycle=true
-    var args := OS.get_cmdline_user_args()
     if "--stills" in args:
         cycle=false
         _stills(args)
