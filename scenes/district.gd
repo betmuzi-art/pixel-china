@@ -1,5 +1,7 @@
 extends Node3D
 ## Instance library and hysteretic streaming of the blocks around the junction.
+const Grid = preload("res://world/spatial_grid.gd")
+const PROP_RANGE := 450.
 const MANIFEST = preload("res://assets/district.json")
 const RANGE_IN := 185.
 const RANGE_OUT := 205.
@@ -14,7 +16,11 @@ var last_eye := Vector3(900,0,900)
 var live_count := 0
 var jobs: Array = []
 var in_flight: Dictionary = {}
-var canopy_far := {}
+var tiles := {}
+var visible_tiles := {}
+var close_trees := {}
+var live_sectors := {}
+var prop_writes := 0
 
 func setup(lens: Camera3D, library_materials) -> void:
     camera=lens
@@ -27,21 +33,56 @@ func setup(lens: Camera3D, library_materials) -> void:
         meshes[id] = node.mesh
         node.get_parent().remove_child(node)
         node.free()
+    var bases := {}
+    for mesh in get_parent().get_node("Junction").find_children("Sector*__*","MeshInstance3D",true,false):
+        var key: String = mesh.name.get_slice("__",0)
+        if not bases.has(key): bases[key] = []
+        bases[key].append(mesh)
     for i in range(data.sectors.size()):
         var def: Array = data.sectors[i]
-        var base = get_parent().get_node("Junction").find_children("Sector%02d__*" % i,"MeshInstance3D",true,false)
         sectors.append({"pos":Vector3(def[0],0,def[1]),"path":"res://assets/"+def[2],
-            "detail":null,"base":base})
+            "detail":null,"base":bases.get("Sector%02d" % i,[])})
     trees = data.trees
     lamps = data.lamps
-    var lamps_batch := batch("Lamp",lamps.size())
-    for i in range(lamps.size()):
-        var p: Array = lamps[i]
-        lamps_batch.set_instance_transform(i,Transform3D(Basis(Vector3.UP,deg_to_rad(p[2])),Vector3(p[0],0,p[1])))
+    batch("Lamp",0)
     for i in range(3):
-        batch("Canopy%d"%i,trees.size(),"Leaf")
-        batch("Distant%d"%i,trees.size(),"Leaf")
+        batch("Canopy%d"%i,0,"Leaf")
+        batch("Distant%d"%i,0,"Leaf")
+    index_tiles()
     _update_range()
+
+func _tile(p:Vector2) -> Dictionary:
+    var key := Grid.key(p)
+    if not tiles.has(key):
+        tiles[key] = {"trees":[], "lamps":[], "sectors":[]}
+    return tiles[key]
+
+func index_tiles() -> void:
+    tiles.clear()
+    visible_tiles.clear()
+    close_trees.clear()
+    for i in range(trees.size()):
+        var t:Array = trees[i]
+        _tile(Vector2(t[0],t[1])).trees.append(i)
+    for i in range(lamps.size()):
+        var lamp:Array = lamps[i]
+        _tile(Vector2(lamp[0],lamp[1])).lamps.append(i)
+    for i in range(sectors.size()):
+        sectors[i].index = i
+        _tile(Grid.planar(sectors[i].pos)).sectors.append(i)
+
+func nearby_tiles(point: Vector2, radius: float) -> Dictionary:
+    var lo := Grid.key(point - Vector2.ONE * radius)
+    var hi := Grid.key(point + Vector2.ONE * radius)
+    var result := {}
+    for z in range(lo.y,hi.y+1):
+        for x in range(lo.x,hi.x+1):
+            var cell := Vector2i(x,z)
+            if not tiles.has(cell): continue
+            var bounds := Rect2(Vector2(cell)*Grid.CELL,Vector2.ONE*Grid.CELL)
+            if Grid.distance_sq(bounds,point) <= radius*radius:
+                result[cell] = tiles[cell]
+    return result
 
 func batch(id: String, capacity: int, kind := "Kit", alias := "") -> MultiMesh:
     var mm := MultiMesh.new()
@@ -63,32 +104,69 @@ func batch(id: String, capacity: int, kind := "Kit", alias := "") -> MultiMesh:
 func _update_range() -> void:
     last_eye = camera.position
     jobs.clear()
-    for sector in sectors:
-        var dist: float = sector.pos.distance_to(last_eye)
-        if dist < RANGE_IN and sector != in_flight and sector.detail == null:
-            jobs.append(sector)
-        if dist > RANGE_OUT and sector.detail != null:
-            for proxy in sector.base: proxy.show()
-            sector.detail.queue_free()
-            sector.detail = null
-            live_count -= 1
+    var point := Grid.planar(last_eye)
+    for index in live_sectors.keys():
+        var sector:Dictionary = sectors[index]
+        if sector.pos.distance_squared_to(last_eye) <= RANGE_OUT*RANGE_OUT: continue
+        for proxy in sector.base: proxy.show()
+        sector.detail.queue_free()
+        sector.detail = null
+        live_sectors.erase(index)
+    live_count = live_sectors.size()
+    for tile in nearby_tiles(point,RANGE_IN).values():
+        for index in tile.sectors:
+            var sector:Dictionary = sectors[index]
+            if sector.detail != null or sector == in_flight: continue
+            if sector.pos.distance_squared_to(last_eye) < RANGE_IN*RANGE_IN:
+                jobs.append(sector)
     jobs.sort_custom(func(a,b): return a.pos.distance_squared_to(last_eye)<b.pos.distance_squared_to(last_eye))
-    var counts := {}
+    _update_props(point)
+
+func _update_props(point:Vector2) -> void:
+    # Only nearby cells can cross a canopy LOD boundary. Keep the same seven
+    # draw batches instead of creating seven render objects per city block.
+    var next_close := {}
+    for tile in nearby_tiles(point,145.).values():
+        for i in tile.trees:
+            var p:Array = trees[i]
+            var limit := 145. if close_trees.has(i) or visible_tiles.is_empty() else 130.
+            if last_eye.distance_squared_to(Vector3(p[0],0,p[1])) <= limit*limit:
+                next_close[i] = true
+    var visible := nearby_tiles(point,PROP_RANGE)
+    var changed := visible.size() != visible_tiles.size()
+    if not changed:
+        for key in visible:
+            if not visible_tiles.has(key):
+                changed = true
+                break
+    if not changed and next_close == close_trees: return
+    visible_tiles = visible
+    close_trees = next_close
+    var groups := {}
     for prefix in ["Canopy","Distant"]:
-        for n in range(3): counts[prefix+str(n)] = 0
-    for i in range(trees.size()):
-        var p: Array = trees[i]
-        var pt := Vector3(p[0],0,p[1])
-        var far := last_eye.distance_to(pt)>(130. if canopy_far.get(i,false) else 145.)
-        canopy_far[i]=far
-        var id := ("Distant" if far else "Canopy")+str((i*7+i/4)%3)
-        var index: int = counts[id]
-        var scale_y: float = p[2]
-        var scale_x := scale_y * (1.0+sin(float(i)*19.)*.095)
-        var basis := Basis(Vector3.UP,(i%4)*PI*.5).scaled(Vector3(scale_x,scale_y,scale_y))
-        batches[id].set_instance_transform(index,Transform3D(basis,pt))
-        counts[id] += 1
-    for key in counts: batches[key].visible_instance_count=counts[key]
+        for n in range(3): groups[prefix+str(n)] = []
+    if changed: groups.Lamp = []
+    for tile in visible.values():
+        if changed:
+            for i in tile.lamps:
+                var p:Array = lamps[i]
+                groups.Lamp.append(Transform3D(Basis(Vector3.UP,deg_to_rad(p[2])),Vector3(p[0],0,p[1])))
+        for i in tile.trees:
+            var p:Array = trees[i]
+            var id := ("Canopy" if close_trees.has(i) else "Distant")+str((i*7+i/4)%3)
+            var scale_y:float = p[2]
+            var scale_x := scale_y * (1.0+sin(float(i)*19.)*.095)
+            var basis := Basis(Vector3.UP,(i%4)*PI*.5).scaled(Vector3(scale_x,scale_y,scale_y))
+            groups[id].append(Transform3D(basis,Vector3(p[0],0,p[1])))
+    for id in groups:
+        var mm:MultiMesh = batches[id]
+        var items:Array = groups[id]
+        if mm.instance_count < items.size():
+            mm.instance_count = maxi(items.size(),mm.instance_count*2)
+        for i in range(items.size()):
+            mm.set_instance_transform(i,items[i])
+        mm.visible_instance_count = items.size()
+        prop_writes += items.size()
 
 func _process(_dt: float) -> void:
     if last_eye.distance_squared_to(camera.position)>36.: _update_range()
@@ -106,7 +184,8 @@ func _process(_dt: float) -> void:
                 materials.apply(sector.detail)
                 add_child(sector.detail)
                 for proxy in sector.base: proxy.hide()
-                live_count+=1
+                live_sectors[sector.index] = true
+                live_count = live_sectors.size()
         else:
             push_warning("Using distant model for "+sector.path)
     if not jobs.is_empty():

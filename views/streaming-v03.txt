@@ -1,0 +1,219 @@
+像素中国：石家庄 V0.3 · 第一轮分区优化后 · 2027-01-01
+Apple M4，16 GB，Metal Forward+，前台上限 60 FPS。真实窗口 2560 × 1440，2× MSAA，3D 比例 1.0。
+无窗口逻辑计时和固定时步回归分别列出，均不用于帧率比较。详见 docs/SCALABILITY.md。
+
+常规画面 · 2,700 帧
+
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M4 (Apple9)
+
+Window (2560, 1440)  3D scale 1.0  MSAA 2x
+day / plaza   59.7 FPS  median 16.7 ms  p95 17.5 ms  max 33.2 ms
+day / orbit   59.7 FPS  median 16.7 ms  p95 17.5 ms  max 34.1 ms
+day / street  60.0 FPS  median 16.7 ms  p95 17.4 ms  max 17.7 ms
+day / mixc    60.0 FPS  median 16.6 ms  p95 17.6 ms  max 17.8 ms
+day / both    59.3 FPS  median 16.7 ms  p95 17.7 ms  max 34.2 ms
+dusk / plaza   59.4 FPS  median 16.7 ms  p95 18.1 ms  max 33.2 ms
+dusk / orbit   59.3 FPS  median 16.7 ms  p95 17.6 ms  max 33.7 ms
+dusk / street  60.0 FPS  median 16.7 ms  p95 17.5 ms  max 17.7 ms
+dusk / mixc    59.7 FPS  median 16.7 ms  p95 17.6 ms  max 33.8 ms
+dusk / both    59.7 FPS  median 16.7 ms  p95 17.5 ms  max 33.4 ms
+rain / plaza   58.0 FPS  median 16.7 ms  p95 19.2 ms  max 29.8 ms
+rain / orbit   58.4 FPS  median 16.7 ms  p95 18.9 ms  max 31.3 ms
+rain / street  59.4 FPS  median 16.6 ms  p95 17.2 ms  max 33.9 ms
+rain / mixc    60.0 FPS  median 16.7 ms  p95 17.6 ms  max 17.7 ms
+rain / both    59.3 FPS  median 16.6 ms  p95 17.5 ms  max 33.7 ms
+
+主镜头远景第一轮
+
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M4 (Apple9)
+
+Window (2560, 1440) MSAA 2x cap 60 shapes 661 lights 53
+Warmup 45 frames 180
+case FPS p95_ms p99_ms max_ms >25ms GPU_main_ms GPU_mirror_ms CPU_render_ms draws primitives main/shadow/mirror_primitives buffers_MiB nodes textures_MiB
+overview          59.7 17.60 17.84  33.29   1  12.83 1.05 0.89   340 1039748  572554/321646/145092  57.8 951 373.6
+managed_4         59.7 17.30 21.60  34.03   1  13.15 1.15 1.04   380 1096020  622756/321646/151162  57.8 1011 373.6
+managed_8         60.0 17.16 17.73  18.47   0  13.18 1.16 1.09   416 1130052  656788/321646/151162  57.8 1071 373.6
+
+主镜头远景第二轮
+
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M4 (Apple9)
+
+Window (2560, 1440) MSAA 2x cap 60 shapes 661 lights 53
+Warmup 45 frames 180
+case FPS p95_ms p99_ms max_ms >25ms GPU_main_ms GPU_mirror_ms CPU_render_ms draws primitives main/shadow/mirror_primitives buffers_MiB nodes textures_MiB
+overview          59.7 17.58 19.86  33.42   1  12.89 0.99 1.04   340 1039748  572554/321646/145092  57.8 951 373.6
+managed_4         59.6 17.39 17.61  34.48   1  13.12 1.14 0.90   380 1096020  622756/321646/151162  57.8 1011 373.6
+managed_8         59.7 17.35 17.83  33.82   1  13.20 1.15 1.15   416 1130052  656788/321646/151162  57.8 1071 373.6
+
+主镜头远景第三轮 · 强制完整网格后恢复远景
+
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M4 (Apple9)
+
+Window (2560, 1440) MSAA 2x cap 60 shapes 661 lights 53
+Warmup 45 frames 180
+case FPS p95_ms p99_ms max_ms >25ms GPU_main_ms GPU_mirror_ms CPU_render_ms draws primitives main/shadow/mirror_primitives buffers_MiB nodes textures_MiB
+overview          60.0 17.54 17.69  17.79   0  12.83 1.04 1.00   340 1039748  572554/321646/145092  57.8 951 373.6
+managed_4         59.7 17.36 17.54  34.29   1  13.16 1.15 1.06   380 1096020  622756/321646/151162  57.8 1011 373.6
+managed_8         60.0 17.14 17.47  17.54   0  13.29 1.15 1.01   416 1130052  656788/321646/151162  57.8 1071 373.6
+full_8            54.1 20.87 21.88  22.60   0  16.57 1.10 1.26   587 2453914  1980650/321646/151162  57.8 1455 373.6
+restored_8        60.0 17.12 18.20  18.98   0  13.38 1.14 0.76   416 1130052  656788/321646/151162  57.8 1071 373.6
+
+雨夜连续切换 80 次
+
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M4 (Apple9)
+
+Window (2560, 1440) MSAA 2x cap 60 shapes 661 lights 53
+cycle FPS p95_ms max_ms >25ms live_min/max pending_at_end nodes resources buffers_MiB
+ 1   59.6 17.78  33.04   1  4/7 0 1021 656 57.7
+ 2   60.1 17.55  18.39   0  4/7 0 1021 656 57.7
+ 3   59.6 17.65  34.03   1  4/7 0 1021 656 57.7
+ 4   59.7 17.43  33.24   1  4/7 0 1021 656 57.7
+ 5   59.7 17.42  34.28   1  4/7 0 1021 656 57.7
+ 6   60.0 17.57  17.80   0  4/7 0 1021 656 57.7
+ 7   59.6 17.71  33.59   1  4/7 0 1021 656 57.7
+ 8   60.1 17.55  19.14   0  4/7 0 1021 656 57.7
+ 9   59.9 17.71  19.60   0  4/7 0 1021 656 57.7
+10   59.7 17.67  34.13   1  4/7 0 1021 656 57.7
+11   58.4 19.17  33.27   3  4/7 0 1021 656 57.7
+12   59.0 19.05  34.18   1  4/7 0 1021 656 57.7
+13   59.1 18.74  30.43   1  4/7 0 1021 656 57.7
+14   59.2 18.51  20.30   0  4/7 0 1021 656 57.7
+15   58.9 18.80  30.91   1  4/7 0 1021 656 57.7
+16   59.2 18.73  20.67   0  4/7 0 1021 656 57.7
+17   58.7 18.99  30.14   1  4/7 0 1021 656 57.7
+18   58.3 19.18  20.24   0  4/7 0 1021 656 57.7
+19   58.4 18.84  33.84   1  4/7 0 1021 656 57.7
+20   58.4 19.02  33.05   1  4/7 0 1021 656 57.7
+
+第三人称雨夜实走 · 使用 v03.gd 的独立副本和临时记录
+
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M4 (Apple9)
+
+route (2560, 1440) third_person=true rain=true MSAA 2x
+Waypoint (25.17, 103.17)   actual (25.11416, 0.04584, 103.1142)   steps 126
+Waypoint (20.22, 98.22)   actual (20.28949, 0.04584, 98.28948)   steps 92
+Waypoint (24.46, 91.15)   actual (24.40729, 0.045838, 91.16061)   steps 111
+Waypoint (32.95, 78.42)   actual (32.88844, 0.045936, 78.45227)   steps 206
+Waypoint (11.03, 56.5)   actual (11.06623, 0.045936, 56.53592)   steps 417
+Waypoint (-27.0, 51.0)   actual (-27.03013, 0.04584, 51.02721)   steps 519
+Waypoint (-41.1, 39.0)   actual (-41.077, 0.045837, 39.0382)   steps 249
+Waypoint (-41.1, 9.0)   actual (-41.09983, 0.045836, 9.000727)   steps 405
+Waypoint (-38.6, 8.4)   actual (-38.56602, 0.04584, 8.434232)   steps 35
+Waypoint (-38.6, 1.0)   actual (-38.59892, 0.045841, 1.01764)   steps 100
+Waypoint (-32.0, -14.0)   actual (-32.05006, 0.045837, -14.00807)   steps 221
+Waypoint (-24.2, -24.9)   actual (-24.26745, 0.045839, -24.85503)   steps 180
+frames=2770 meanFPS=59.7525914828354 p95=17.596 p99=18.144 max=50.233 >25=8 >33.33=7 focus=true live blocks min,max=(5, 10) changes=10 pending max=1 visits=2
+V0.3 failures 0
+
+无窗口 CPU 计时
+
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+TrafficModel x1 (84 cars, 120 people)     median   0.1520  p95   0.1650 ms
+TrafficModel x4 (336 cars, 480 people)    median   0.6030  p95   0.6400 ms
+TrafficModel x16 (1344 cars, 1920 people) median   2.4330  p95   2.6210 ms
+TrafficModel x32 (2688 cars, 3840 people) median   4.8490  p95   4.9640 ms
+Remote junction per tick (60 tick mean)   median   0.0185  p95   0.0197 ms
+arrival miss, 2 sites                     median   0.0003  p95   0.0004 ms
+orbit miss, 2 sites                       median   0.0004  p95   0.0004 ms
+arrival miss, 64 sites                    median   0.0003  p95   0.0004 ms
+orbit miss, 64 sites                      median   0.0004  p95   0.0004 ms
+arrival miss, 512 sites                   median   0.0003  p95   0.0004 ms
+orbit miss, 512 sites                     median   0.0004  p95   0.0004 ms
+arrival miss, 2048 sites                  median   0.0003  p95   0.0004 ms
+orbit miss, 2048 sites                    median   0.0004  p95   0.0004 ms
+Streets.advance x1 incl. simulation       median   0.3170  p95   0.3310 ms
+range update, 12 sectors / 111 trees      median   0.0400  p95   0.0400 ms
+crossing tiles, 111 trees                 median   0.0960  p95   0.1000 ms
+range update, 192 sectors / 1776 trees    median   0.0400  p95   0.0500 ms
+crossing tiles, 1776 trees                median   0.0960  p95   0.1070 ms
+range update, 768 sectors / 7104 trees    median   0.0400  p95   0.0430 ms
+crossing tiles, 7104 trees                median   0.0970  p95   0.0990 ms
+range update, 1536 sectors / 14208 trees  median   0.0400  p95   0.0400 ms
+crossing tiles, 14208 trees               median   0.0970  p95   0.1050 ms
+range update, 1536 sectors / 111 trees    median   0.0390  p95   0.0400 ms
+
+无窗口交通回归
+
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Local block (0.0, -500.0, 0.0) at 0.0 s, conflicts=0, min gap=1.65, clearance held=false, moving samples after release=[1980, 1294]
+Remote block (0.0, -500.0, 0.0) at 0.0 s, conflicts=0, min gap=1.65, clearance held=false, moving samples after release=[1990, 1296]
+Local block (-55.0, 0.05, 26.0) at 0.0 s, conflicts=0, min gap=1.65, clearance held=true, moving samples after release=[1270, 2460]
+Local block (-42.0, 0.05, 26.0) at 0.0 s, conflicts=0, min gap=1.65, clearance held=true, moving samples after release=[1229, 2460]
+Local block (-61.0, 0.05, 31.0) at 26.0 s, conflicts=0, min gap=1.65, clearance held=true, moving samples after release=[1229, 1309]
+26-car collision assignment and reuse. Failures 0
+
+无窗口装卸回归
+
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Streaming and remote simulation failures 0
+
+无窗口外围区块、车辆及路沿回归
+
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Blocks loaded 6 -> 0 -> 6. 661 primitive shapes.
+Traffic sweep, 170 s. Minimum lane gap 1.65 m. Bus stop true
+Curb, max vertical step 0.016 m
+V0.2 checks: 0 failures
+
+无窗口固定 60 Hz 步行及存档回归
+
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Waypoint (25.17, 103.17)   actual (25.13618, 0.04584, 103.1362)   steps 129
+Waypoint (20.22, 98.22)   actual (20.25908, 0.04584, 98.25908)   steps 93
+Waypoint (24.46, 91.15)   actual (24.41314, 0.045838, 91.15138)   steps 111
+Waypoint (32.95, 78.42)   actual (32.89455, 0.045936, 78.44314)   steps 206
+Waypoint (11.03, 56.5)   actual (11.06565, 0.045936, 56.5354)   steps 417
+Waypoint (-27.0, 51.0)   actual (-27.03082, 0.04584, 51.02712)   steps 519
+Waypoint (-41.1, 39.0)   actual (-41.07755, 0.045842, 39.03773)   steps 249
+Waypoint (-41.1, 9.0)   actual (-41.09984, 0.04511, 9.000229)   steps 405
+Waypoint (-38.6, 8.4)   actual (-38.56598, 0.045837, 8.434206)   steps 35
+Waypoint (-38.6, 1.0)   actual (-38.59892, 0.045836, 1.017605)   steps 100
+Waypoint (-32.0, -14.0)   actual (-32.05003, 0.045837, -14.00813)   steps 221
+Waypoint (-24.2, -24.9)   actual (-24.26741, 0.045839, -24.85509)   steps 180
+V0.3 failures 0
+
+无窗口固定 60 Hz 扶梯回归
+
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Stepping onto down belt (11.50015, -1.76864, 38.90622)
+Free ride (11.50205, -5.294778, 31.07197)
+Lower landing (11.50198, -5.354161, 28.65321)
+Free ride up (13.89793, 0.011823, 42.86516)
+Upper landing (13.89791, 0.045838, 45.24372)
+Court failures 0
+
+离线重建与建筑比例检查，18 个 GLB 和 district.json 与项目成品逐字节一致。
+
+xinbai.glb 19458 blocks 47 meshes 176036 triangles 15025 KiB
+blocks/sector_00.glb 553 blocks 2 meshes 6292 triangles 516 KiB
+blocks/sector_01.glb 106 blocks 3 meshes 1272 triangles 104 KiB
+blocks/sector_02.glb 36 blocks 2 meshes 432 triangles 35 KiB
+blocks/sector_03.glb 117 blocks 3 meshes 1404 triangles 115 KiB
+blocks/sector_04.glb 34 blocks 2 meshes 408 triangles 33 KiB
+blocks/sector_05.glb 115 blocks 3 meshes 1380 triangles 113 KiB
+blocks/sector_06.glb 59 blocks 3 meshes 708 triangles 58 KiB
+blocks/sector_07.glb 56 blocks 3 meshes 672 triangles 55 KiB
+blocks/sector_08.glb 39 blocks 2 meshes 468 triangles 38 KiB
+blocks/sector_09.glb 35 blocks 2 meshes 420 triangles 34 KiB
+blocks/sector_10.glb 31 blocks 2 meshes 372 triangles 30 KiB
+blocks/sector_11.glb 62 blocks 3 meshes 744 triangles 61 KiB
+junction.glb 7561 blocks 40 meshes 60830 triangles 4989 KiB
+111 trees 24 lamps 12 sectors
+street_life.glb 896 blocks 15 meshes 8444 triangles 759 KiB
+mixc.glb 19829 blocks 78 meshes 219576 triangles 18114 KiB
+lod/xinbai_far.glb 2310 blocks 14 meshes 13578 triangles 1113 KiB
+lod/mixc_far.glb 1344 blocks 8 meshes 15272 triangles 1253 KiB
+xinbai  最高点 39.42 / 38 m (103.7%) [已记录例外]，首层占地 8498.55 / 8670 m² (98.0%)，东西跨度 72.18 / 76.25 m (94.7%)，南北跨度 120.10 / 122.89 m (97.7%)
+mixc  最高点 140.00 / 140 m (100.0%)，首层占地 29928.02 / 30909 m² (96.8%)，东西跨度 139.63 / 148.53 m (94.0%)，南北跨度 251.36 / 252.2 m (99.7%)

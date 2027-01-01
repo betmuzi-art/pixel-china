@@ -3,6 +3,7 @@ import xinbai
 import street
 import life
 import mixc
+import landmark_lod
 from check_building_scale import check_city
 
 if __name__ == '__main__':
@@ -10,4 +11,5 @@ if __name__ == '__main__':
     street.build()
     life.build()
     mixc.build()
+    landmark_lod.build()
     print(*check_city(), sep="\n")

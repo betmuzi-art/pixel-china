@@ -3,6 +3,7 @@ extends RefCounted
 ## coordinates as the Python baker. No display mesh is used for physics.
 const Map=preload("res://world/city_map.gd")
 var bulk:StaticBody3D
+var props := {}
 
 func box(p:Vector3,size:Vector3,angle:=0.) -> void:
     var cube:=BoxShape3D.new()
@@ -16,18 +17,12 @@ func box(p:Vector3,size:Vector3,angle:=0.) -> void:
 func from_row(data:Array) -> void:
     box(Map.point(data),Vector3(data[3],data[4],data[5]))
 
-func setup(scene:Node3D,city:Map,district:Node3D) -> void:
+func setup(scene:Node3D,city:Map) -> void:
     var street:Dictionary=city.config.street
     bulk=StaticBody3D.new()
     bulk.name="StreetAndBuilding"
     scene.add_child(bulk)
     _ground(city,street.ground)
-    for t in district.trees:
-        var p:=Vector3(t[0],0,t[1])
-        if t[3]==1: box(p+Vector3.UP*.33,Vector3(2.69,.66,2.69))
-        box(p+Vector3.UP*1.9,Vector3(.52,3.8,.52))
-    for lamp in district.lamps:
-        box(Vector3(lamp[0],2,lamp[1]),Vector3(.38,4,.38))
     for p in street.poles+street.signs:
         box(Vector3(p[0],1.65,p[1]),Vector3(.26,3.3,.26))
     for base in street.bollards:
@@ -58,7 +53,28 @@ func setup(scene:Node3D,city:Map,district:Node3D) -> void:
     var hedge:Dictionary=street.south_hedges
     for idx in range(int(hedge.count)):
         box(Vector3(hedge.x,.44,hedge.start+1.8+idx*hedge.spacing),Vector3(.66,.88,4.3))
-    for site in city.sites: _landmark(scene,site)
+
+func update_props(scene:Node3D,district:Node3D,point:Vector2) -> void:
+    var nearby:Dictionary = district.nearby_tiles(point,96.)
+    for key in props.keys():
+        if not nearby.has(key):
+            props[key].queue_free()
+            props.erase(key)
+    for key in nearby:
+        if props.has(key): continue
+        var tile:Dictionary = nearby[key]
+        if tile.trees.is_empty() and tile.lamps.is_empty(): continue
+        bulk=StaticBody3D.new()
+        for i in tile.trees:
+            var t:Array=district.trees[i]
+            var p:=Vector3(t[0],0,t[1])
+            if t[3]==1: box(p+Vector3.UP*.33,Vector3(2.69,.66,2.69))
+            box(p+Vector3.UP*1.9,Vector3(.52,3.8,.52))
+        for i in tile.lamps:
+            var lamp:Array=district.lamps[i]
+            box(Vector3(lamp[0],2,lamp[1]),Vector3(.38,4,.38))
+        scene.add_child(bulk)
+        props[key]=bulk
 
 func _ground(city:Map,row:Array) -> void:
     var rects:Array[Rect2]=[Rect2(row[0]-row[3]/2,row[2]-row[5]/2,row[3],row[5])]
@@ -142,7 +158,7 @@ func _court(c:Dictionary) -> void:
         belt.constant_linear_velocity=bulk.global_basis*velocity
     bulk=base
 
-func _landmark(scene:Node3D,site:Dictionary) -> void:
+func landmark(scene:Node3D,site:Dictionary) -> StaticBody3D:
     bulk=StaticBody3D.new()
     bulk.name=site.id+"_footprint"
     bulk.transform=site.transform
@@ -172,3 +188,4 @@ func _landmark(scene:Node3D,site:Dictionary) -> void:
             box(frame*Vector3(0,height/2,0),Vector3(tower.size[0],height,tower.size[1]),frame.basis.get_euler().y)
         for side in [-1,1]:
             box(Vector3(5.8*side,2.33,3.4),Vector3(.36,4.66,.36))
+    return bulk

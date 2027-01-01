@@ -3,6 +3,8 @@
   "name":"新百广场",
   "subtitle":"中山西路北侧",
   "model":"res://assets/xinbai.glb",
+  "lod_model":"res://assets/lod/xinbai_far.glb",
+  "local_bounds":[-39,-121,103,3],
   "scale_reference":{
     "height_m":38,
     "height_source":"https://www.hebkcsj.com/shows/41/2023.html",

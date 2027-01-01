@@ -1,0 +1,249 @@
+像素中国：石家庄 V0.3  ·  扩图性能采样  ·  2027-01-01
+游戏代码与成品模型 927d38d，Apple M4，16 GB，Godot 4.8，Metal Forward+。
+窗口测试均为真实时间，2560 × 1440，前台上限 60 FPS。失焦的中断轮次不计。
+方法和复跑命令见 docs/SCALABILITY.md。图元和渲染缓冲是 Godot 监视器读数。
+
+项目基准  ·  checks/performance.gd
+
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M4 (Apple9)
+
+Window (2560, 1440)  3D scale 1.0  MSAA 2x
+day / plaza   60.0 FPS  median 16.7 ms  p95 17.5 ms  max 18.3 ms
+day / orbit   60.0 FPS  median 16.7 ms  p95 17.5 ms  max 17.7 ms
+day / street  60.0 FPS  median 16.7 ms  p95 17.5 ms  max 17.8 ms
+day / mixc    60.0 FPS  median 16.7 ms  p95 17.5 ms  max 17.6 ms
+day / both    60.0 FPS  median 16.7 ms  p95 17.6 ms  max 18.1 ms
+dusk / plaza   59.0 FPS  median 16.7 ms  p95 18.3 ms  max 33.5 ms
+dusk / orbit   58.5 FPS  median 16.7 ms  p95 18.8 ms  max 33.7 ms
+dusk / street  60.0 FPS  median 16.6 ms  p95 17.6 ms  max 17.9 ms
+dusk / mixc    60.0 FPS  median 16.7 ms  p95 17.4 ms  max 17.7 ms
+dusk / both    60.0 FPS  median 16.6 ms  p95 17.5 ms  max 17.7 ms
+rain / plaza   54.7 FPS  median 17.7 ms  p95 20.5 ms  max 22.4 ms
+rain / orbit   55.8 FPS  median 17.4 ms  p95 20.2 ms  max 29.3 ms
+rain / street  59.2 FPS  median 16.8 ms  p95 18.2 ms  max 19.8 ms
+rain / mixc    60.0 FPS  median 16.6 ms  p95 17.6 ms  max 17.8 ms
+rain / both    60.0 FPS  median 16.7 ms  p95 17.5 ms  max 18.8 ms
+
+画质切换  ·  checks/performance.gd -- --quality-switch
+
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M4 (Apple9)
+
+Window (2560, 1440)  3D scale 1.0  MSAA 2x
+Q to 4x  max 31.70 ms  new pipeline specializations 1
+Q to 2x  max 21.47 ms  new pipeline specializations 0
+Q to 4x  max 28.78 ms  new pipeline specializations 0
+
+第三人称雨夜步行  ·  临时副本沿用 checks/v03.gd 的路点与到访检查
+
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M4 (Apple9)
+
+route (2560, 1440) third_person=true rain=true MSAA 2x
+Waypoint (25.17, 103.17)   actual (25.11416, 0.04584, 103.1142)   steps 126
+Waypoint (20.22, 98.22)   actual (20.28949, 0.04584, 98.28948)   steps 92
+Waypoint (24.46, 91.15)   actual (24.40729, 0.045838, 91.16061)   steps 111
+Waypoint (32.95, 78.42)   actual (32.88844, 0.045936, 78.45227)   steps 206
+Waypoint (11.03, 56.5)   actual (11.06623, 0.045936, 56.53593)   steps 417
+Waypoint (-27.0, 51.0)   actual (-27.03017, 0.04584, 51.02721)   steps 519
+Waypoint (-41.1, 39.0)   actual (-41.07701, 0.045841, 39.03821)   steps 249
+Waypoint (-41.1, 9.0)   actual (-41.09983, 0.042047, 9.000718)   steps 405
+Waypoint (-38.6, 8.4)   actual (-38.56602, 0.04584, 8.434232)   steps 35
+Waypoint (-38.6, 1.0)   actual (-38.59892, 0.045841, 1.01764)   steps 100
+Waypoint (-32.0, -14.0)   actual (-32.05006, 0.045837, -14.00807)   steps 221
+Waypoint (-24.2, -24.9)   actual (-24.26745, 0.045839, -24.85503)   steps 180
+frames=2739 meanFPS=59.099157943805 p95=18.479 p99=19.798 max=34.134 >25=8 >33.33=5 focus=true live blocks min,max=(5, 10) changes=10 pending max=1 visits=2
+V0.3 failures 0
+
+渲染对照第一轮  ·  checks/scaling_render.gd，未加入关灯及 8 栋降分辨率项
+
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M4 (Apple9)
+
+Window (2560, 1440) MSAA 2x cap 60 warmup 45 frames 180 shapes 694 lights 53
+case FPS p95_ms p99_ms max_ms >25ms GPU_main_ms GPU_mirror_ms CPU_render_ms draws primitives main/shadow/mirror_primitives buffers_MiB nodes
+day               59.7 17.51 17.82  33.94   1  13.26 0.00 0.89   254  995258  440628/554174/0  83.9 992
+dusk              58.9 18.34 19.96  33.45   1  15.82 0.00 0.82   254  995258  440628/554174/0  83.9 992
+rain              55.0 20.24 22.56  33.54   1  15.86 1.35 0.89   345 1421266  466428/554174/400208  86.8 992
+freeze_mirror     59.0 18.80 20.53  34.04   1  15.82 0.00 0.88   255 1021058  466428/554174/0  86.8 992
+no_sun_shadow     58.9 18.93 19.71  33.21   1  14.12 1.45 0.72   254  867092  466428/0/400208  86.8 992
+no_ssao           59.7 17.54 19.66  33.96   1  13.73 1.45 0.92   345 1421266  466428/554174/400208  86.8 992
+scale_80pct       60.0 17.60 17.68  17.72   0  12.02 1.43 0.82   345 1421266  466428/554174/400208  72.5 992
+rain_again        55.6 20.32 21.55  22.35   0  15.69 1.39 0.89   345 1421266  466428/554174/400208  86.8 992
+overview          59.7 17.80 18.93  34.08   1  12.97 2.10 1.10   441 1409304  572554/321646/514648  86.8 992
+Synchronous load + instantiate + paint + attach per copy (ms) [33.024, 20.067, 16.567, 14.448, 14.433, 14.784, 14.674, 14.897]
+far_8             59.4 17.74 21.52  34.00   1  12.98 2.13 1.18   441 1409304  572554/321646/514648  184.9 1376
+grid_4_far_4      54.3 20.63 21.43  29.03   1  15.05 2.57 1.37   655 2276232  1276506/321646/677624  184.9 1376
+grid_8            47.8 23.93 24.64  24.67   0  17.31 2.61 1.52   843 2980376  1980650/321646/677624  184.9 1376
+overview_again    59.3 18.12 33.67  34.06   2  12.97 2.09 1.17   441 1409304  572554/321646/514648  86.8 992
+
+渲染对照第二轮  ·  checks/scaling_render.gd
+
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M4 (Apple9)
+
+Window (2560, 1440) MSAA 2x cap 60 warmup 45 frames 180 shapes 694 lights 53
+case FPS p95_ms p99_ms max_ms >25ms GPU_main_ms GPU_mirror_ms CPU_render_ms draws primitives main/shadow/mirror_primitives buffers_MiB nodes
+day               60.0 17.54 17.86  17.93   0  13.66 0.00 0.88   254  995258  440628/554174/0  83.9 992
+dusk              59.2 18.23 19.04  33.02   1  15.90 0.00 0.84   254  995258  440628/554174/0  83.9 992
+rain              55.3 20.33 20.60  20.69   0  15.87 1.35 0.85   345 1421266  466428/554174/400208  86.8 992
+freeze_mirror     59.0 18.45 19.37  33.68   1  15.81 0.00 0.92   255 1021058  466428/554174/0  86.8 992
+no_sun_shadow     59.4 17.71 19.03  33.34   1  14.12 1.43 0.80   254  867092  466428/0/400208  86.8 992
+no_ssao           60.0 17.51 18.09  18.42   0  13.88 1.43 0.91   345 1421266  466428/554174/400208  86.8 992
+no_omni           59.7 17.42 17.73  34.17   1  12.62 1.42 0.87   345 1421266  466428/554174/400208  86.8 992
+scale_80pct       60.0 17.48 17.57  17.62   0  11.90 1.43 0.87   345 1421266  466428/554174/400208  72.5 992
+rain_again        55.6 20.34 21.75  34.05   1  15.69 1.41 0.92   345 1421266  466428/554174/400208  86.8 992
+overview          60.0 17.34 18.79  18.87   0  13.00 2.13 1.22   441 1409304  572554/321646/514648  86.8 992
+Synchronous load + instantiate + paint + attach per copy (ms) [34.08, 20.166, 16.486, 14.688, 13.993, 14.04, 13.631, 13.934]
+far_8             60.0 17.66 18.73  19.50   0  13.79 2.17 0.86   441 1409304  572554/321646/514648  184.9 1376
+grid_4_far_4      54.3 20.26 21.12  21.17   0  15.10 2.59 1.33   655 2276232  1276506/321646/677624  184.9 1376
+grid_8            47.8 23.01 24.72  24.91   0  17.48 2.58 1.56   843 2980376  1980650/321646/677624  184.9 1376
+grid_8_80pct      57.5 19.58 20.25  20.27   0  14.02 2.61 1.47   843 2980376  1980650/321646/677624  170.7 1376
+overview_again    60.0 17.50 18.76  21.64   0  13.07 2.11 1.09   441 1409304  572554/321646/514648  86.8 992
+
+连续切换  ·  checks/scaling_render.gd -- --stream
+
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M4 (Apple9)
+
+Window (2560, 1440) MSAA 2x cap 60 shapes 694 lights 53
+cycle FPS p95_ms max_ms >25ms live_min/max pending_at_end nodes resources buffers_MiB
+ 1   59.3 18.43  19.39   0  4/7 0 992 588 87.4
+ 2   58.7 18.91  21.09   0  4/7 0 992 588 87.4
+ 3   59.8 17.55  19.85   0  4/7 0 992 588 87.4
+ 4   59.6 17.68  18.77   0  4/7 0 992 588 87.4
+ 5   59.7 17.49  19.27   0  4/7 0 992 588 87.4
+ 6   58.7 18.80  20.00   0  4/7 0 992 588 87.4
+ 7   59.0 18.65  20.48   0  4/7 0 992 588 87.4
+ 8   58.9 18.70  19.61   0  4/7 0 992 588 87.4
+ 9   58.6 18.90  19.74   0  4/7 0 992 588 87.4
+10   58.9 18.57  19.37   0  4/7 0 992 588 87.4
+11   59.1 18.69  20.30   0  4/7 0 992 588 87.4
+12   58.7 18.75  20.84   0  4/7 0 992 588 87.4
+13   59.1 18.58  20.05   0  4/7 0 992 588 87.4
+14   59.0 18.26  19.87   0  4/7 0 992 588 87.4
+15   59.1 18.26  19.70   0  4/7 0 992 588 87.4
+16   58.6 17.95  32.63   1  4/7 0 992 588 87.4
+17   58.9 18.16  19.25   0  4/7 0 992 588 87.4
+18   59.4 17.85  19.16   0  4/7 0 992 588 87.4
+19   59.0 18.09  20.72   0  4/7 0 992 588 87.4
+20   59.3 17.84  20.61   0  4/7 0 992 588 87.4
+
+无窗口逻辑第一轮  ·  checks/scaling_cpu.gd
+
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+TrafficModel x1 (84 cars, 120 people)     median   0.1450  p95   0.1500 ms
+TrafficModel x4 (336 cars, 480 people)    median   0.5820  p95   0.6030 ms
+TrafficModel x16 (1344 cars, 1920 people) median   2.3290  p95   2.3780 ms
+TrafficModel x32 (2688 cars, 3840 people) median   4.6810  p95   4.7710 ms
+arrival miss, 2 sites                     median   0.0003  p95   0.0004 ms
+orbit miss, 2 sites                       median   0.0041  p95   0.0043 ms
+arrival miss, 64 sites                    median   0.0070  p95   0.0076 ms
+orbit miss, 64 sites                      median   0.1271  p95   0.1300 ms
+arrival miss, 512 sites                   median   0.0590  p95   0.0600 ms
+orbit miss, 512 sites                     median   1.0170  p95   1.0470 ms
+arrival miss, 2048 sites                  median   0.2400  p95   0.2490 ms
+orbit miss, 2048 sites                    median   3.7360  p95   3.9430 ms
+Streets.advance x1 incl. simulation       median   0.3170  p95   0.3300 ms
+range update, 12 sectors / 111 trees      median   0.0620  p95   0.0630 ms
+range update, 192 sectors / 1776 trees    median   0.8910  p95   0.9180 ms
+range update, 768 sectors / 7104 trees    median   3.7610  p95   5.0180 ms
+range update, 1536 sectors / 14208 trees  median   7.6920  p95   8.8230 ms
+
+无窗口逻辑第二轮  ·  checks/scaling_cpu.gd，末行仅增加远处区块
+
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+TrafficModel x1 (84 cars, 120 people)     median   0.1470  p95   0.1810 ms
+TrafficModel x4 (336 cars, 480 people)    median   0.5910  p95   0.6790 ms
+TrafficModel x16 (1344 cars, 1920 people) median   2.3730  p95   3.4280 ms
+TrafficModel x32 (2688 cars, 3840 people) median   4.7910  p95   6.2600 ms
+arrival miss, 2 sites                     median   0.0003  p95   0.0003 ms
+orbit miss, 2 sites                       median   0.0042  p95   0.0043 ms
+arrival miss, 64 sites                    median   0.0071  p95   0.0076 ms
+orbit miss, 64 sites                      median   0.1275  p95   0.1314 ms
+arrival miss, 512 sites                   median   0.0580  p95   0.0610 ms
+orbit miss, 512 sites                     median   1.0190  p95   1.0920 ms
+arrival miss, 2048 sites                  median   0.2290  p95   0.2450 ms
+orbit miss, 2048 sites                    median   3.7200  p95   3.8630 ms
+Streets.advance x1 incl. simulation       median   0.3180  p95   0.3420 ms
+range update, 12 sectors / 111 trees      median   0.0620  p95   0.0690 ms
+range update, 192 sectors / 1776 trees    median   0.9000  p95   0.9840 ms
+range update, 768 sectors / 7104 trees    median   3.6100  p95   4.0850 ms
+range update, 1536 sectors / 14208 trees  median   7.1700  p95   7.3500 ms
+range update, 1536 sectors / 111 trees    median   0.2390  p95   0.2490 ms
+
+无窗口交通规则回归  ·  checks/traffic.gd
+
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Block (0.0, -500.0, 0.0) at 0.0 s, conflicts=0, min gap=1.65, clearance held=false, moving samples after release=[1980, 1294]
+Block (-55.0, 0.05, 26.0) at 0.0 s, conflicts=0, min gap=1.65, clearance held=true, moving samples after release=[1270, 2460]
+Block (-42.0, 0.05, 26.0) at 0.0 s, conflicts=0, min gap=1.65, clearance held=true, moving samples after release=[1229, 2460]
+Block (-61.0, 0.05, 31.0) at 26.0 s, conflicts=0, min gap=1.65, clearance held=true, moving samples after release=[1229, 1309]
+26-car collision assignment and reuse. Failures 0
+
+单独运行 --gpu-profile 的部分标签  ·  雨夜机位 1，交通开启，245 帧，首段含预热
+
+GPU PROFILE (total 18.923ms):
+	-Render Depth Pre-Pass: 1.56125776229366ms
+	-Render Opaque Pass: 7.38709628197455ms
+	-Tonemap: 1.13332231583134ms
+	-Render Directional/SpotLight Shadows: 1.00319357841246ms
+	-Process SSAO: 0.95970947511735ms
+	-Render 3D Cluster Elements: 2.7276131414598ms
+	-Glow: 0.58509678994456ms
+GPU PROFILE (total 17.952ms):
+	-Render Depth Pre-Pass: 1.21779258296175ms
+	-Render Opaque Pass: 6.53128282079157ms
+	-Tonemap: 1.09809407648051ms
+	-Render Directional/SpotLight Shadows: 0.93549051824606ms
+	-Process SSAO: 1.03841508109615ms
+	-Render 3D Cluster Elements: 2.84188727612765ms
+	-Glow: 0.56115092871324ms
+GPU PROFILE (total 22.093ms):
+	-Render Depth Pre-Pass: 1.20356885124655ms
+	-Render Opaque Pass: 6.67992206648284ms
+	-Tonemap: 1.11750920613607ms
+	-Render Directional/SpotLight Shadows: 0.87064683203604ms
+	-Process SSAO: 1.10927462110332ms
+	-Render 3D Cluster Elements: 2.86092122395833ms
+	-Glow: 0.66454906089633ms
+GPU PROFILE (total 18.271ms):
+	-Render Depth Pre-Pass: 1.20445287452554ms
+	-Render Opaque Pass: 6.57099943340949ms
+	-Tonemap: 1.07294240987526ms
+	-Render Directional/SpotLight Shadows: 0.87232064301113ms
+	-Process SSAO: 1.04213217969211ms
+	-Render 3D Cluster Elements: 2.78132082381338ms
+	-Glow: 0.57564148812924ms
+GPU PROFILE (total 18.335ms):
+	-Render Depth Pre-Pass: 1.22525956895616ms
+	-Render Opaque Pass: 6.49729749891493ms
+	-Tonemap: 1.06911051714862ms
+	-Render Directional/SpotLight Shadows: 0.85681477299443ms
+	-Process SSAO: 0.94844450774016ms
+	-Render 3D Cluster Elements: 2.88575942428024ms
+	-Glow: 0.57070368307608ms
+
+成品 GLB  ·  按三角形索引计数，每个网格只计一次
+文件                        网格数     三角面数     文件字节
+blocks/sector_00.glb          2        6292       530356
+blocks/sector_01.glb          3        1272       109480
+blocks/sector_02.glb          2         432        38100
+blocks/sector_03.glb          3        1404       120584
+blocks/sector_04.glb          2         408        36080
+blocks/sector_05.glb          3        1380       118564
+blocks/sector_06.glb          3         708        62104
+blocks/sector_07.glb          3         672        59080
+blocks/sector_08.glb          2         468        41104
+blocks/sector_09.glb          2         420        37092
+blocks/sector_10.glb          2         372        33040
+blocks/sector_11.glb          3         744        65128
+junction.glb                 40       60830      5143588
+mixc.glb                     78      219576     18616760
+street_life.glb              15        8444       791976
+xinbai.glb                   47      176036     15426280
+Total                       210      479458     41229316

@@ -14,12 +14,15 @@ var sun := DirectionalLight3D.new()
 var paints:Dictionary:
     get: return materials.cache
 var district := preload("res://scenes/district.gd").new()
+var landmarks := preload("res://scenes/landmarks.gd").new()
 var streets := preload("res://scenes/streets.gd").new()
 var weather := preload("res://scenes/weather.gd").new()
 var day_time := 0.0
 var cycle := true
 var night_blend := 0.
 var hour_tick := 0.
+var lit_intensity := -1.
+var lit_wetness := -1.
 var quality := false
 const DAY_LENGTH := 360.
 var evening := false
@@ -30,7 +33,6 @@ func _ready() -> void:
     var centre:Array=city.transport.center
     paint("Road").set_shader_parameter("junction",Vector2(centre[0],centre[1]))
     paint("Road").set_shader_parameter("half_width",city.transport.road_half_width)
-    city.instantiate_sites(self)
     for item in get_children():
         if item is Node3D:
             _paint(item)
@@ -47,7 +49,9 @@ func _ready() -> void:
     district.name="District"
     add_child(district)
     district.setup(cam,materials)
-    preload("res://world/collisions.gd").new().setup(self,city,district)
+    landmarks.name="Landmarks"
+    add_child(landmarks)
+    landmarks.setup(self)
     streets.name="Streets"
     add_child(streets)
     streets.setup(district,cam,materials,city.transport)
@@ -125,17 +129,26 @@ func _environment() -> void:
     sun.position = Vector3(-64,65,44)
     sun.look_at(Vector3.ZERO)
 
-func _lamp(at: Vector3, color: Color, power: float, radius: float) -> void:
+func _lamp(at: Vector3, color: Color, power: float, radius: float) -> OmniLight3D:
     var lamp := OmniLight3D.new()
     lamp.name = "LGT_Practical_%02d" % lights.size()
     lamp.light_color = color
-    lamp.light_energy = power
+    lamp.set_meta("base",power)
+    lamp.distance_fade_enabled=true
+    lamp.distance_fade_begin=270.0
+    lamp.distance_fade_length=70.0
     lamp.omni_range = radius
     lamp.omni_attenuation = 1.25
     lamp.light_specular = 0.0 if radius < 6.0 else .22
     lamp.position = at
     add_child(lamp)
     lights.append(lamp)
+    _set_lamp(lamp,smoothstep(.28,.85,night_blend))
+    return lamp
+
+func _set_lamp(lamp:OmniLight3D,glow:float) -> void:
+    lamp.visible=glow>.001 or weather.intensity>.5
+    lamp.light_energy=float(lamp.get_meta("base"))*maxf(glow,weather.intensity*.35)
 
 func _practicals() -> void:
     var street:Dictionary=city.config.street
@@ -146,9 +159,6 @@ func _practicals() -> void:
     for l in street.lights: _lamp(city.point(l),Color(l[3]),l[4],l[5])
     var stop:Array=city.transport.bus_stop.position
     _lamp(Vector3(stop[0],2.6,stop[1]-.65),Color("ffcd86"),4.1,7.5)
-    for site in city.sites:
-        for l in site.data.get("lights",[]):
-            _lamp(site.transform*city.point(l),Color(l[3]),l[4],l[5])
 
 func _set_hour(on: bool) -> void:
     day_time=.5 if on else 0.
@@ -156,6 +166,8 @@ func _set_hour(on: bool) -> void:
 
 func _light(t:float) -> void:
     night_blend=t
+    lit_intensity=weather.intensity
+    lit_wetness=weather.wetness
     streets.lighting(t,weather.wetness)
     evening=t>.5
     materials.set_night(t)
@@ -176,9 +188,7 @@ func _light(t:float) -> void:
     env.adjustment_saturation=lerpf(1.065,1.13,t)
     var glow:=smoothstep(.28,.85,t)
     for lamp in lights:
-        if not lamp.has_meta("base"): lamp.set_meta("base",lamp.light_energy)
-        lamp.visible=glow>.001 or weather.intensity>.5
-        lamp.light_energy=float(lamp.get_meta("base"))*maxf(glow,weather.intensity*.35)
+        _set_lamp(lamp,glow)
 
 func _process(dt:float) -> void:
     if cycle: day_time=fposmod(day_time+dt/DAY_LENGTH,1.)
@@ -186,10 +196,8 @@ func _process(dt:float) -> void:
     if hour_tick<.10: return
     hour_tick=0.
     var v:=smoothstep(.09,.41,.5-absf(.5-day_time))
-    if absf(v-night_blend)>.0004 or weather.intensity>0. or sun.has_meta("wet"):
+    if absf(v-night_blend)>.0004 or lit_intensity!=weather.intensity or lit_wetness!=weather.wetness:
         _light(v)
-        if weather.intensity>0.: sun.set_meta("wet",true)
-        elif sun.has_meta("wet"): sun.remove_meta("wet")
 
 func _view(index: int) -> void:
     cam.position = VIEWS[index][0]

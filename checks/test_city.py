@@ -140,9 +140,37 @@ class CityChecks(unittest.TestCase):
             floors={v for (_,y,_),(_,v) in zip(skin,grid) if abs(y-(roof-4))<.001}
             self.assertIn(tower['floors'],floors)
 
+    def test_lod_silhouettes(self):
+        for site in self.sites:
+            if 'lod_model' not in site:
+                continue
+            detailed, distant = (Model(ROOT / site[field].removeprefix('res://'))
+                                 for field in ('model', 'lod_model'))
+            def stats(model):
+                data = model.data
+                parts = [p for mesh in model.meshes.values() for p in mesh]
+                count = sum(data['accessors'][p['indices']]['count'] for p in parts) // 3
+                points = [data['accessors'][p['attributes']['POSITION']] for p in parts]
+                return count, [min(p['min'][axis] for p in points) for axis in range(3)], [
+                    max(p['max'][axis] for p in points) for axis in range(3)]
+            near_count, lo, hi = stats(detailed)
+            far_count, base, top = stats(distant)
+            self.assertLess(far_count, near_count * .15, site['id'])
+            self.assertAlmostEqual(hi[1], top[1], delta=.05)
+            x0, z0, x1, z1 = site['local_bounds']
+            self.assertTrue(x0 <= lo[0] and z0 <= lo[2] and x1 >= hi[0] and z1 >= hi[2])
+            for axis in (0, 2):
+                self.assertGreater(top[axis] - base[axis], (hi[axis] - lo[axis]) * .75)
+            for tower in site.get('towers', []):
+                x, z = tower['center']
+                roofs = [y for u, y, v in distant.vertices('MixTowers__Solid')
+                         if abs(u-x) < tower['size'][0]/2 and abs(v-z) < tower['size'][1]/2]
+                self.assertAlmostEqual(max(roofs), tower['height'], delta=.05)
+
     def test_mesh_files(self):
         district=read('assets/district.json')
         paths=[s['model'].replace('res://','') for s in self.sites]
+        paths+=[s['lod_model'].removeprefix('res://') for s in self.sites if 'lod_model' in s]
         paths+=['assets/'+row[2] for row in district['sectors']]
         paths+=['assets/junction.glb','assets/street_life.glb']
         for name in paths:

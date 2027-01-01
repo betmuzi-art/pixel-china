@@ -204,8 +204,11 @@ func _draw() -> void:
     draw_texture_rect_region(dusk_map if dark else day_map,area,source)
     _vehicles()
     _route()
-    if expanded:_street_labels()
-    _pins()
+    var extent:=area.size/zoom
+    var nearby:Dictionary=city.grid.query(Rect2(origin-extent*.5,extent))
+    if expanded:_street_labels(nearby)
+    nearby[selected]=true # Keep the off-screen arrow for the chosen destination.
+    _pins(nearby)
     _compass()
     if not walking:
         var spawn:Vector3=start_override.get("spawn",item.spawn)
@@ -306,12 +309,12 @@ func _clip_segment(start:Vector2,end:Vector2,frame:Rect2) -> PackedVector2Array:
     if a>b:return []
     return [start+d*a,start+d*b]
 
-func _pins() -> void:
-    for i in range(city.sites.size()):
+func _pins(nearby:Dictionary) -> void:
+    for i in nearby:
         var site:Dictionary=city.sites[i]
         var pt:=_point(Vector2(site.entry.x,site.entry.z))
         var visited:bool=journal.visited.has(site.id)
-        var focus:=i==selected
+        var focus:bool=i==selected
         if not area.grow(-14).has_point(pt):
             if focus:_edge_marker(pt)
             continue
@@ -371,7 +374,7 @@ func _compass():
     _icon("n",p+Vector2(8,4))
     _icon("north",p+Vector2(4,16))
 
-func _street_labels() -> void:
+func _street_labels(nearby:Dictionary) -> void:
     var axis:=_point(city_center)
     var road:="中 山 西 路"
     var p:=Vector2(area.end.x-158,axis.y-13)
@@ -381,7 +384,8 @@ func _street_labels() -> void:
     var n:=Vector2(axis.x-12,area.position.y+23)
     _tile_rect(n,Vector2(24,86),Color("293e55ed"),4.)
     for j in range(4):_text(names[j],n+Vector2(4,19+j*19),16,PAPER,true)
-    for site in city.sites:
+    for index in nearby:
+        var site:Dictionary=city.sites[index]
         if not site.data.has("court"):continue
         var center_point:Array=site.data.court.center
         var loc:Vector3=site.transform*Vector3(center_point[0],0,center_point[1])

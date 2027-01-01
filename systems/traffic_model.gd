@@ -1,6 +1,15 @@
 extends RefCounted
 ## Simulation only. No scene tree, render resources or camera dependencies.
 ## q is signed travel along one straight-through lane, measured from the junction.
+const Grid = preload("res://world/spatial_grid.gd")
+const WALK_RANGE := 320.
+const REMOTE_STEP := 0.1
+var path_grid := Grid.new()
+var active_walkers := []
+var crossers := []
+var last_focus := Vector2.INF
+var elapsed := 0.
+var junction_debt := 0.
 var center: Vector3
 var length: float
 var green: float
@@ -69,6 +78,8 @@ func _init(config: Dictionary) -> void:
         _route(pt,pt+Vector3(.01,0,-.01),1)
         walkers.back().axis=-2
         walkers.back().t=0.
+        walkers.back().moving=false
+    active_walkers=walkers
 
 func _route(a:Vector3,b:Vector3,n:int,axis:int=-1) -> void:
     for i in range(n):
@@ -87,10 +98,14 @@ func _route(a:Vector3,b:Vector3,n:int,axis:int=-1) -> void:
             side=Vector3.UP.cross((b-a).normalized())*(.37 if rev else -.37)
         var start:Vector3=(b if rev else a)+side
         var finish:Vector3=(a if rev else b)+side
-        walkers.append({"id":style,"a":start,"b":finish,"t":progress,"axis":axis,
+        var bounds:=Rect2(Grid.planar(start),Vector2.ZERO).expand(Grid.planar(finish))
+        path_grid.insert(bounds,id)
+        walkers.append({"id":style,"bounds":bounds,"distance":start.distance_to(finish),
+            "last_update":0.,"a":start,"b":finish,"t":progress,"axis":axis,
             "pace":pace,"wait":float(i)*.46 if crossing else 0.,"step":float(i),
             "moving":not crossing,"tint":Color(shirts[(id*3+1)%shirts.size()]).srgb_to_linear(),
             "size":.84+float((id*11)%9)*.027,"face":0.,"line":i})
+        if crossing: crossers.append(walkers.back())
     if axis==0:
         for j in range(n):
             var w=walkers[walkers.size()-n+j]
@@ -115,18 +130,66 @@ func _occupied(axis:int) -> bool:
         for car in lane.cars:
             if car.q+car.half>stop+.001 and car.q-car.half < -stop-.8:
                 return true
-    for person in walkers:
+    for person in crossers:
         if person.axis==axis and person.t>.04 and person.t<.96:
             return true
     return false
 
-func advance(dt:float,observer:=Vector3(0,-500,0)) -> void:
+## Optional spatial interest. Standalone simulations default to the full population.
+func focus(at:Vector3) -> void:
+    var point:=Grid.planar(at)
+    if last_focus.distance_squared_to(point)<=36.:return
+    last_focus=point
+    active_walkers=[]
+    for i in path_grid.query(Rect2(point,Vector2.ZERO).grow(WALK_RANGE)):
+        var person:Dictionary=walkers[i]
+        if Grid.distance_sq(person.bounds,point)>WALK_RANGE*WALK_RANGE:continue
+        if person.axis==-1 and person.last_update<elapsed:
+            _resume_walk(person,elapsed-person.last_update)
+        active_walkers.append(person)
+
+## Skip whole return trips, including the wait at each end. Crossing clearance
+## always uses live pedestrians and never takes this shortcut.
+func _resume_walk(person:Dictionary,seconds:float) -> void:
+    var duration:float=person.distance/person.pace
+    var pause:float=1.8+person.line*.47
+    var leg:=duration+pause
+    var progress:float=fposmod(seconds+person.t*duration-maxf(0.,person.wait),leg*2.)
+    if progress>=leg:
+        _reverse(person)
+        progress-=leg
+    person.t=minf(1.,progress/duration)
+    person.wait=0.
+    person.moving=progress<duration
+    if not person.moving:
+        _reverse(person)
+        person.t=0.
+        person.wait=leg-progress
+    person.last_update=elapsed
+
+func _reverse(person:Dictionary) -> void:
+    var old:Vector3=person.a
+    person.a=person.b
+    person.b=old
+
+func advance(dt:float,observer:=Vector3(0,-500,0),remote:=false) -> void:
+    elapsed+=dt
+    junction_debt+=dt
+    if not remote or junction_debt>=REMOTE_STEP-.000001:
+        _step_junction(junction_debt,observer)
+        junction_debt=0.
+    for person in active_walkers:
+        if person.axis==-1:
+            _walk(person,dt)
+            person.last_update=elapsed
+
+func _step_junction(dt:float,observer:Vector3) -> void:
     var outgoing:=int(clock>=half_cycle)
     var next:=fposmod(clock+dt,2.*half_cycle)
     waiting_for_clearance=outgoing!=int(next>=half_cycle) and _occupied(outgoing)
     if not waiting_for_clearance: clock=next
     for lane in lanes: _step_lane(lane,dt,observer)
-    _step_people(dt)
+    for person in crossers: _walk(person,dt)
 
 func _step_lane(lane,dt:float,observer:Vector3) -> void:
     var cars:Array=lane.cars
@@ -173,25 +236,19 @@ func _step_lane(lane,dt:float,observer:Vector3) -> void:
             car.visited=false
             car.dwell=0.
 
-func _step_people(dt:float) -> void:
-    for person in walkers:
-        var dist:float=person.a.distance_to(person.b)
-        if person.axis==-2:
+func _walk(person:Dictionary,dt:float) -> void:
+    if person.wait>0.:
+        person.moving=false
+        person.wait-=dt
+    elif person.axis>=0 and person.t==0. and not person.moving:
+        var p:=fposmod(clock+person.axis*half_cycle,2.*half_cycle)
+        if p>=person.line*.42 and p<4.: person.moving=true
+    else: person.moving=true
+    if person.moving:
+        person.t=minf(1.,person.t+dt*person.pace/person.distance)
+        person.step+=dt*person.pace*5.45
+        if person.t>=1.:
+            _reverse(person)
+            person.t=0.
             person.moving=false
-        elif person.wait>0.:
-            person.moving=false
-            person.wait-=dt
-        elif person.axis>=0 and person.t==0. and not person.moving:
-            var p:=fposmod(clock+person.axis*half_cycle,2.*half_cycle)
-            if p>=person.line*.42 and p<4.: person.moving=true
-        else: person.moving=true
-        if person.moving:
-            person.t=minf(1.,person.t+dt*person.pace/dist)
-            person.step+=dt*person.pace*5.45
-            if person.t>=1.:
-                var old:Vector3=person.a
-                person.a=person.b
-                person.b=old
-                person.t=0.
-                person.moving=false
-                person.wait=1.8+person.line*.47
+            person.wait=1.8+person.line*.47

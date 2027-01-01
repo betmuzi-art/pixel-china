@@ -1,5 +1,7 @@
 extends RefCounted
 ## Loads stable landmark IDs and turns local coordinates into world coordinates once.
+const Grid = preload("res://world/spatial_grid.gd")
+var grid := Grid.new()
 const CITY = preload("res://data/city.json")
 const TRAFFIC = preload("res://data/transport.json")
 var config: Dictionary
@@ -72,6 +74,7 @@ func add_site(params:Dictionary) -> bool:
         "transform":tr,"data":params,"entry":tr*point(params.entry),
         "spawn":tr*point(params.spawn),"look":tr*point(params.look),
         "radius":float(params.get("radius",5.)),"first_view":views.size()})
+    index_site(index)
     for shot in params.views:
         add_view(shot,tr,index)
     for path in params.get("paths",[]):
@@ -87,20 +90,28 @@ func add_view(shot:Dictionary,tr:Transform3D,index:int) -> void:
     if shot.has("walk_start"):
         metadata[-1].start={"spawn":tr*point(shot.walk_start),"look":tr*point(shot.walk_look)}
 
-func instantiate_sites(parent:Node3D) -> void:
-    for site in sites:
-        var model:PackedScene=load(site.data.model)
-        var landmark:=model.instantiate() as Node3D
-        landmark.name=site.id
-        landmark.transform=site.transform
-        parent.add_child(landmark)
-        if site.data.has("court"):
-            var c:Dictionary=site.data.court
-            for piece in landmark.find_children("*__Tread","MeshInstance3D",true,false):
-                piece.set_instance_shader_parameter("belt_speed",float(c.speed))
+## Index the full footprint, not just the door. A site can span several cells.
+func index_site(index:int) -> void:
+    var site:Dictionary=sites[index]
+    var tr:Transform3D=site.transform
+    var data:Dictionary=site.data
+    var bounds:=Rect2(Grid.planar(site.entry),Vector2.ZERO).grow(site.radius)
+    var limits:Array=data.get("local_bounds",data.get("orbit_bounds",[-128,-128,128,128]))
+    for x in [limits[0],limits[2]]:
+        for z in [limits[1],limits[3]]:
+            bounds=bounds.expand(Grid.planar(tr*Vector3(x,0,z)))
+    site.bounds=bounds.grow(4.)
+    site.has_proxy=data.has("lod_model") and ResourceLoader.exists(data.lod_model)
+    if data.has("lod_model") and not site.has_proxy:
+        push_warning("Missing distant model for "+site.id)
+    site.inverse=tr.affine_inverse()
+    site.tower_inverses=[]
+    for tower in data.get("towers",[]):
+        site.tower_inverses.append(tower_transform(tower,data.profile.height).affine_inverse())
+    grid.insert(site.bounds,index)
 
 func arrival(p:Vector3) -> int:
-    for i in range(sites.size()):
+    for i in grid.at(p):
         var e:Vector3=sites[i].entry
         if Vector2(p.x-e.x,p.z-e.z).length()<=sites[i].radius and absf(p.y-e.y)<4.: return i
     return -1
@@ -112,18 +123,20 @@ func curb_height(p:Vector3) -> float:
     return lerpf(-.15,0.,smoothstep(width-.32,width+.32,distance))
 
 func inside_facade(pos:Vector3) -> bool:
-    for site in sites:
-        var p:Vector3=site.transform.affine_inverse()*pos
+    for index in grid.at(pos):
+        var site:Dictionary=sites[index]
+        var p:Vector3=site.inverse*pos
         var bounds:Array=site.data.get("orbit_bounds",[])
         if not bounds.is_empty() and p.x>bounds[0] and p.z>bounds[1] and p.x<bounds[2] and p.z<bounds[3] and p.y<bounds[4]:
             return true
         if site.data.has("profile"):
             var q:Dictionary=site.data.profile
-            var depths:=profile_depths(q,p.x)
-            if p.y<q.height+3 and p.x>q.start-2 and p.x<q.end+2 and -p.z>depths.x-2 and -p.z<depths.y+2:
-                return true
-            for t in site.data.get("towers",[]):
-                var local:=tower_transform(t,q.height).affine_inverse()*p
+            if p.y<q.height+3 and p.x>q.start-2 and p.x<q.end+2:
+                var depths:=profile_depths(q,p.x)
+                if -p.z>depths.x-2 and -p.z<depths.y+2:return true
+            for i in range(site.tower_inverses.size()):
+                var t:Dictionary=site.data.towers[i]
+                var local:Vector3=site.tower_inverses[i]*p
                 if p.y<t.height+1 and absf(local.x)<t.size[0]*.5+1 and absf(local.z)<t.size[1]*.5+1:
                     return true
     return false

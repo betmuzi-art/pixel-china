@@ -87,6 +87,7 @@ func enter_street() -> void:
     dragging=false
     last_site=-1
     motor.spawn(plaza.city.metadata[view_index].get("start",plaza.city.sites[hud.map_panel.selected]))
+    plaza.landmarks.update_physics(body.position)
     hud.hint(true)
 
 func _next_destination() -> void:
@@ -181,6 +182,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta:float) -> void:
     if walking:
+        plaza.landmarks.update_physics(body.position)
         motor.tick(delta)
         var index:int=plaza.city.arrival(body.position)
         if index>=0 and last_site!=index:

@@ -3,6 +3,8 @@
   "name":"万象城",
   "subtitle":"中山西路南侧",
   "model":"res://assets/mixc.glb",
+  "lod_model":"res://assets/lod/mixc_far.glb",
+  "local_bounds":[-104,-213,168,63],
   "scale_reference":{
     "height_m":140,
     "height_source":"https://www.dcbbs.com/p-180171.html",

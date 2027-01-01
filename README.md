@@ -42,12 +42,12 @@
 
 ## 版本范围
 
-- 两个主地标读取相同格式的模型、机位、入口、碰撞和灯光配置，12 个外围楼群区块按距离加载。主地标和路口常驻。
+- 两个主地标读取相同格式的模型、机位、入口、碰撞和灯光配置，近处显示完整模型，远处切为简化轮廓。12 个外围楼群区块按距离加载，核心路口常驻。
 - 12 条车道共 84 辆车，街区有 120 名行人。车辆会等待路口清空，公交车在站台停靠。交通模拟、画面绘制和车身碰撞分开处理。
 - 玩家到访以入口距离判定。切换机位不会自动打卡。存档位于 `pixel-china` 用户目录下的 `user://visits-v1.json`，当前只保存地标首次到访时间。
 - 当前开放一个路口的户外街区和万象城露天下沉广场。负一层商铺和地铁标识为外观布景。人车按预设路线活动，小地图提供步行指引。驾驶、进入商场和在店内消费等互动尚未实现。方块仅作为美术风格，已取消建造系统。
 
-[后续开发方向](docs/ROADMAP.md) ｜ [架构说明](docs/ARCHITECTURE.md) ｜ [地图数据格式](docs/WORLD_FORMAT.md) ｜ [建筑比例规范](docs/BUILDING_SCALE.md) ｜ [本机测试记录](views/performance-v03.txt)
+[后续开发方向](docs/ROADMAP.md) ｜ [架构说明](docs/ARCHITECTURE.md) ｜ [地图数据格式](docs/WORLD_FORMAT.md) ｜ [建筑比例规范](docs/BUILDING_SCALE.md) ｜ [本机测试记录](views/performance-v03.txt) ｜ [扩图性能评估与复测](docs/SCALABILITY.md)
 
 ## 实景参考台
 
@@ -69,6 +69,7 @@ python3 checks/test_reference_desk.py
 godot --headless --path . --script res://checks/verify.gd
 godot --headless --path . --script res://checks/v02.gd
 godot --headless --path . --script res://checks/traffic.gd
+godot --headless --path . --script res://checks/streaming.gd
 godot --headless --path . --script res://checks/v03.gd
 godot --headless --path . --script res://checks/minimap.gd
 godot --headless --path . --fixed-fps 60 --script res://checks/court.gd
@@ -76,6 +77,8 @@ godot --path . --script res://checks/performance.gd
 godot --path . --resolution 2560x1440 --script res://checks/performance.gd -- --quality-switch
 godot --path . --resolution 2560x1440 -- --stills
 ```
+
+扩图时可以按[扩图性能评估](docs/SCALABILITY.md)复测远景、区块切换和人车模拟。
 
 如果需要重建模型，在这台 Mac 上运行 `python3 tools/build.py` 后重新导入。生成器使用 NumPy、Pillow、系统黑体和 Arial。成品 GLB 已随项目提供。截图和录屏用游戏引擎输出。
 

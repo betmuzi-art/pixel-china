@@ -35,7 +35,7 @@ func setup(instances,lens:Camera3D,materials,config:Dictionary) -> void:
     model=TrafficModel.new(config)
     for kind in ["SignalEW","SignalNS","WalkEW","WalkNS"]: paints[kind]=materials.get_paint(kind)
     for id in ["Sedan","Van","Taxi","Bus","Walker","Courier","Shopper"]:
-        district.batch(id,maxi(model.car_count,walkers.size()))
+        district.batch(id,model.car_count if id in ["Sedan","Van","Taxi","Bus"] else 0)
         counters[id]=0
     avatar = district.batch("Walker",1,"Kit","Player")
     var shade := MultiMeshInstance3D.new()
@@ -128,8 +128,12 @@ func _sync_collisions(nearby:Dictionary) -> void:
     vehicle_near=active_proxies.size()
 
 func _render_people() -> void:
-    for person in walkers:
-        var dist:float=person.a.distance_to(person.b)
+    for id in ["Walker","Courier","Shopper"]:
+        var mm:MultiMesh=district.batches[id]
+        if mm.instance_count<model.active_walkers.size():
+            mm.instance_count=model.active_walkers.size()
+    for person in model.active_walkers:
+        var dist:float=person.distance
         var dir:Vector3=(person.b-person.a).normalized()
         var at:Vector3=person.a.lerp(person.b,person.t)
         if person.axis>=0:
@@ -143,7 +147,12 @@ func _render_people() -> void:
 
 func advance(dt:float) -> void:
     var player:Vector3=observer.call() if observer.is_valid() else Vector3(0,-500,0)
-    model.advance(dt,player)
+    model.focus(camera.position)
+    # Beyond the entire lane loop plus drawing range, no vehicle can be seen.
+    # The observer is checked separately so collisions never depend on the lens.
+    var remote:=camera.position.distance_to(model.center)>model.length*.5+215. \
+        and player.distance_to(model.center)>model.length*.5+30.
+    model.advance(dt,player,remote)
     for kind in paints:
         var axis:=int(kind.ends_with("NS"))
         var current:=model.phase(axis)
@@ -153,7 +162,8 @@ func advance(dt:float) -> void:
     for key in counters: counters[key]=0
     engine_count=0
     var nearby:={}
-    for lane in lanes: _render_lane(lane,player,nearby)
+    if not remote:
+        for lane in lanes: _render_lane(lane,player,nearby)
     _sync_collisions(nearby)
     contact.visible_instance_count=engine_count
     _render_people()

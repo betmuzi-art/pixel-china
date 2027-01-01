@@ -10,8 +10,9 @@ func check(ok:bool, message:String):
         errors+=1
         push_error(message)
 
-func _sweep(block:Vector3,delay:float) -> void:
+func _sweep(block:Vector3,delay:float,remote:=false) -> void:
     var sim=Traffic.new(DATA.data)
+    if remote: sim.focus(Vector3(2000,0,2000))
     var min_space:=100.
     var conflicts:=0
     var used_hold:=false
@@ -20,7 +21,7 @@ func _sweep(block:Vector3,delay:float) -> void:
     for frame in range(60*110):
         var seconds:=frame/60.
         var blocked:=seconds>=delay and seconds<delay+36.
-        sim.advance(1./60.,block if blocked else OFF_ROAD)
+        sim.advance(1./60.,block if blocked else OFF_ROAD,remote)
         used_hold=used_hold or sim.waiting_for_clearance
         if seconds>delay+48. and sim.waiting_for_clearance:held_at_end=true
         var inside:=[false,false]
@@ -33,13 +34,14 @@ func _sweep(block:Vector3,delay:float) -> void:
                 if absf(car.q)<sim.road_half_width+car.half:inside[lane.axis]=true
                 if seconds>delay+36. and absf(car.q)<2. and car.v>1.:passes[lane.axis]+=1
         if inside[0] and inside[1]:conflicts+=1
-    print("Block ",block," at ",delay," s, conflicts=",conflicts,", min gap=",snappedf(min_space,.01),
+    print("Remote " if remote else "Local ", "block ",block," at ",delay," s, conflicts=",conflicts,", min gap=",snappedf(min_space,.01),
         ", clearance held=",used_hold,", moving samples after release=",passes)
     check(conflicts==0 and min_space>=1.6,"Intersection conflict or tailgating")
     check(passes[0]>0 and passes[1]>0 and not held_at_end,"Lane starved after release")
 
 func _run():
     _sweep(OFF_ROAD,0.)
+    _sweep(OFF_ROAD,0.,true)
     _sweep(Vector3(-55,.05,26),0.)
     _sweep(Vector3(-42,.05,26),0.)
     _sweep(Vector3(-61,.05,31),26.)
