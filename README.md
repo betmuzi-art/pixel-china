@@ -8,7 +8,7 @@
 
 ## 开始体验
 
-在本机双击 [启动像素中国.command](启动像素中国.command)。也可以用 Godot 4.5 导入 [project.godot](project.godot)，完成首次导入后按 F5。运行游戏无需 Python、外部素材或第三方插件。
+在本机双击 [启动像素中国.command](启动像素中国.command)。也可以用 [Godot 4.8 标准版](https://godotengine.org/download/archive/4.8-stable/) 导入 [project.godot](project.godot)，完成首次导入后按 F5。运行游戏无需 Python、外部素材或第三方插件。
 
 1. 启动后默认对着万象城。按 **8** 拍双地标全景，按 **6** 回万象城。
 2. 按 **V** 进入第三人称。左下角的像素地图会跟着你走，按住 **W** 走到玻璃中庭，出现到访提示后转身。
