@@ -89,8 +89,9 @@ func _run() -> void:
     await _key(KEY_ESCAPE,false)
     check(not tour.walking and Input.mouse_mode==Input.MOUSE_MODE_VISIBLE, "Mouse release failed")
     var space:=camera.get_world_3d().direct_space_state
+    var north:Transform3D=game.city.sites[game.city.entry_index["xinbai"]].transform
     for segment in [[Vector3(16,1,4),Vector3(16,1,-4)],[Vector3(-40,1,-40),Vector3(-31,1,-40)],[Vector3(-34,1,-2),Vector3(-25,1,-11)]]:
-        var query:=PhysicsRayQueryParameters3D.create(segment[0],segment[1])
+        var query:=PhysicsRayQueryParameters3D.create(north*segment[0],north*segment[1])
         check(not space.intersect_ray(query).is_empty(),"Missing entrance collision")
     print("Tour check: ",failures," failures. ",game.paints.size()," materials, ",game.lights.size()," practical lights.")
     quit(failures)

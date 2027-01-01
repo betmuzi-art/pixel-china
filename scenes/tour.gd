@@ -58,6 +58,7 @@ func bookmark(index: int) -> void:
     view_index = index
     var site:int=plaza.city.metadata[index].site
     if site>=0:hud.map_panel.selected=site
+    hud.map_panel.start_override=plaza.city.metadata[index].get("start",{})
     plaza._view(index)
     var target: Vector3 = plaza.VIEWS[index][1]
     pivot = target
@@ -85,7 +86,7 @@ func enter_street() -> void:
     hud.guide_open=false
     dragging=false
     last_site=-1
-    motor.spawn(plaza.city.sites[hud.map_panel.selected])
+    motor.spawn(plaza.city.metadata[view_index].get("start",plaza.city.sites[hud.map_panel.selected]))
     hud.hint(true)
 
 func _next_destination() -> void:

@@ -62,7 +62,8 @@ func _init(config: Dictionary) -> void:
     for r in config.crossings:
         _route(Vector3(r[0],0,r[1]),Vector3(r[2],0,r[3]),int(r[4]),int(r[5]))
     for r in config.sidewalks:
-        _route(Vector3(r[0],0,r[1]),Vector3(r[2],0,r[3]),int(r[4]))
+        var height:float=r[5] if r.size()>5 else 0.
+        _route(Vector3(r[0],height,r[1]),Vector3(r[2],height,r[3]),int(r[4]))
     for i in range(int(station.queue)):
         var pt:=Vector3(station.position[0]-2.65+1.21*i,0,station.position[1]-1.17+.12*(i%2))
         _route(pt,pt+Vector3(.01,0,-.01),1)

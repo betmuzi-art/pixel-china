@@ -48,6 +48,7 @@ var sprites:={}
 var arrows:Array[Texture2D]=[]
 var climate:Callable
 var palette:={"#":INK,"w":PAPER,"r":RED,"a":Color("ff9774"),"d":Color("c64341"),"g":MINT,"b":Color("32669b"),"h":Color("482f39"),"s":Color("ffc089"),"o":Color("f06a36"),"t":Color("ffbe59"),"y":GOLD}
+var start_override:Dictionary={}
 var active_points:=PackedVector2Array()
 var compact_padding:=24.
 var label_hits:Dictionary={}
@@ -108,12 +109,13 @@ func _arrange() -> void:
         area=Rect2(Vector2(8,64),BIG)
         size=Vector2(BIG.x+16,BIG.y+151)
         position=Vector2(compact_padding,roundf((vp.y-size.y)*.47))
-        zoom=3.
+        var bounds:Array=city.config.walk_bounds
+        zoom=minf(3.,minf((BIG.x-42.)/(bounds[2]-bounds[0]),(BIG.y-42.)/(bounds[3]-bounds[1])))
     else:
         area=Rect2(Vector2(6,6),MINI)
         size=Vector2(MINI.x+12,MINI.y+51)
         position=Vector2(compact_padding,vp.y-size.y-compact_padding)
-        zoom=1.75
+        zoom=1.75 if walking else 1.35
     queue_redraw()
 
 func _gui_input(event:InputEvent) -> void:
@@ -135,6 +137,7 @@ func update_location(eye:Vector3,dir:Vector3,on_foot:bool,dt:float) -> void:
     timer-=dt
     if timer>0: return
     timer=.033
+    if on_foot!=walking and not expanded: zoom=1.75 if on_foot else 1.35
     walking=on_foot
     position_3d=eye
     var next:=Vector2(dir.x,dir.z)
@@ -148,7 +151,7 @@ func _world_center() -> Vector2:
     if expanded:return overview_center.round()
     if walking: return (Vector2(position_3d.x,position_3d.z)*zoom).round()/zoom
     # Show the whole crossing and both destinations in an architectural view.
-    return city_center+Vector2(25,2)
+    return ((active_points[0]+active_points[-1])*.5).round() if active_points.size()>1 else city_center
 
 func _point(p:Vector2) -> Vector2:
     return (area.get_center()+(p-origin)*zoom).round()
@@ -205,7 +208,7 @@ func _draw() -> void:
     _pins()
     _compass()
     if not walking:
-        var spawn:Vector3=item.spawn
+        var spawn:Vector3=start_override.get("spawn",item.spawn)
         var start:=_point(Vector2(spawn.x,spawn.z))
         if area.grow(-18).has_point(start):
             _icon("spawn",start-Vector2(9,17),1.5)
@@ -378,6 +381,13 @@ func _street_labels() -> void:
     var n:=Vector2(axis.x-12,area.position.y+23)
     _tile_rect(n,Vector2(24,86),Color("293e55ed"),4.)
     for j in range(4):_text(names[j],n+Vector2(4,19+j*19),16,PAPER,true)
+    for site in city.sites:
+        if not site.data.has("court"):continue
+        var center_point:Array=site.data.court.center
+        var loc:Vector3=site.transform*Vector3(center_point[0],0,center_point[1])
+        var tag:=_point(Vector2(loc.x,loc.z))+Vector2(-100,-9)
+        _tile_rect(tag,Vector2(94,22),Color("1e5868"),4.)
+        _text("下沉广场 B1",tag+Vector2(7,16),14,PAPER,true)
     for pair in [[city.config.street.subway,"地铁 A 口","M"],[city.transport.bus_stop.position,"公交站","B"]]:
         var here:=_point(Vector2(pair[0][0],pair[0][1]))
         var tile:=Color("176393") if pair[2]=="M" else Color("19665a")
@@ -412,7 +422,7 @@ func _caption(site:Dictionary) -> void:
         _text("收起",Vector2(size.x-65,y+61),15,SLATE)
     else:
         _icon("check" if done else "pin",Vector2(12,y+9),1.5)
-        _text(site.name,Vector2(37,y+27),18,PAPER,true)
+        _text("下沉广场 B1" if walking and position_3d.y < -1. else site.name,Vector2(37,y+27),18,PAPER,true)
         var tail:="直线 %d 米"%maxi(0,roundi(straight)) if walking else "中山西路"
         _text(tail,Vector2(size.x-52-_width(tail,15,true),y+26),15,GOLD if walking else SLATE,true)
         _keycap("M",size.x-37,y+8)

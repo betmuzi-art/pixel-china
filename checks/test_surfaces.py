@@ -102,7 +102,8 @@ class SurfaceTests(unittest.TestCase):
                     self.assertTrue(mixc.setback(x,p)<depth<mixc.rear(x,p),t)
         # Leave clear lots around both main roofs, including far silhouettes.
         xs,zs=zip(*edges)
-        lots=[(min(xs),min(zs),max(xs),max(zs)),(left,-a['back'],a['right'],front)]
+        nx,_,nz=north['origin']
+        lots=[(min(xs),min(zs),max(xs),max(zs)),(nx+left,nz-a['back'],nx+a['right'],nz+front)]
         street.rng.seed(139)
         street.ground()
         street.streetscape()

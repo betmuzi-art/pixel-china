@@ -107,7 +107,7 @@ func _environment() -> void:
     env.glow_hdr_scale = .42
     env.fog_enabled = true
     env.fog_mode = Environment.FOG_MODE_DEPTH
-    env.fog_depth_begin = 89.0
+    env.fog_depth_begin = 125.0
     env.fog_depth_end = 365.0
     env.fog_depth_curve = 1.6
     env.fog_density = .84
@@ -169,7 +169,7 @@ func _light(t:float) -> void:
     env.ambient_light_energy=lerpf(.53,.29,t)+.05*weather.intensity
     env.fog_light_color=Color("9bc7e4").lerp(Color("847997"),t)
     env.fog_light_energy=lerpf(.92,.41,t)+.08*dusk
-    env.fog_depth_end=352.-64.*weather.intensity
+    env.fog_depth_end=442.-78.*weather.intensity
     env.glow_intensity=lerpf(.05,.135,t)
     env.tonemap_exposure=lerpf(.80,.91,t)
     env.adjustment_enabled=true
@@ -198,7 +198,7 @@ func _view(index: int) -> void:
 
 func _stills(args: PackedStringArray) -> void:
     print("Paint groups ",paints.keys())
-    for still in [["day",0,false],["dusk",0,true],["gate",1,false],["front",2,false],["above",3,false],["evening",4,true],["rain",0,true],["mixc",5,false],["mixc_dusk",5,true],["mixc_gate",6,false],["both",7,false],["both_dusk",7,true],["mixc_rain",5,true]]:
+    for still in [["day",0,false],["dusk",0,true],["gate",1,false],["front",2,false],["above",3,false],["evening",4,true],["rain",0,true],["mixc",5,false],["mixc_dusk",5,true],["mixc_gate",6,false],["mixc_gate_dusk",6,true],["both",7,false],["both_dusk",7,true],["mixc_rain",5,true]]:
         if "--quick" in args and still[0] not in ["day","mixc","mixc_dusk","both"]:
             continue
         _view(still[1])

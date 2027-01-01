@@ -76,6 +76,43 @@ class CityChecks(unittest.TestCase):
     def test_all_building_scales(self):
         check_city()
 
+    def test_court_and_upper_route(self):
+        site=next(s for s in self.sites if s['id']=='mixc')
+        c=site['court']
+        profile=site['profile']
+        stations=[r[0] for r in profile['front_samples']]
+        self.assertEqual(stations, sorted(set(stations)))
+        self.assertLessEqual(stations[0],profile['start'])
+        self.assertGreaterEqual(stations[-1],profile['end'])
+        self.assertAlmostEqual(c['lane_x'][1]-c['lane_x'][0],c['lane_width'])
+        self.assertLess(c['drop']/c['run'],1)
+        self.assertLess(c['run']+2,c['size'][1])
+        self.assertTrue(all(abs(x)+c['lane_width']/2 < c['size'][0]/2 for x in c['lane_x']))
+        model=Model(ROOT/site['model'].removeprefix('res://'))
+        grid=model.vertices('CourtEscalators__Tread','TEXCOORD_0')
+        self.assertEqual({round(u*c['steps'],4) for u,v in grid},{-c['run'],c['run']})
+        self.assertTrue(all(abs(v/u-c['drop']/c['run'])<1e-5 for u,v in grid))
+        for name in ['CourtRail__Balustrade','CourtDeck__Road','MixCorner__Glass','MixTowers__Ribbon']:
+            self.assertIn(name,model.meshes)
+        ox,_,oz=site['origin']
+        angle=math.radians(site['yaw'])
+        ca,sa=math.cos(angle),math.sin(angle)
+        def inside(x,z,margin):
+            u=abs(x-c['center'][0])-c['size'][0]/2
+            v=abs(z-c['center'][1])-c['size'][1]/2
+            return max(u,v)<margin
+        for a,b in zip(self.city['walk_link'],self.city['walk_link'][1:]):
+            n=math.ceil(math.dist(a,b)*3)
+            for k in range(n+1):
+                x=a[0]+(b[0]-a[0])*k/n-ox
+                z=a[1]+(b[1]-a[1])*k/n-oz
+                self.assertFalse(inside(x*ca-z*sa,x*sa+z*ca,.6),'Route enters court')
+        for u,v,a,b,n,y in site['paths']:
+            self.assertIn(y,(0,-c['drop']))
+            for i in range(41):
+                x,z=u+(a-u)*i/40,v+(b-v)*i/40
+                self.assertEqual(inside(x,z,-1 if y<0 else .6),y<0)
+
     def test_landmark_dimensions(self):
         # Check the shipped geometry as well as the design data. A stale GLB
         # can still load successfully while its collision and skyline disagree.

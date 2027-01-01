@@ -11,7 +11,8 @@ ROAD=-.15
 
 def ground():
     with place(name='ZhongshanRoad'):
-        box(0,-.40,0,660,.42,660,'7c9498')
+        for a,b,c,d in layout.pavement((-370,-370,370,370)):
+            span(a,-.61,b,c,-.19,d,'7c9498')
         cx,cz=layout.traffic['center']
         r=layout.traffic['road_half_width']
         box(cx,-.26,0,2*r,.22,644,ASPHALT,'Road')
@@ -19,7 +20,8 @@ def ground():
             span(a,-.26,cz-r,b,ROAD,cz+r,ASPHALT,'Road')
         for x0,x1 in [(-236,cx-r),(cx+r,236)]:
             for z0,z1 in [(-274,cz-r),(cz+r,322)]:
-                span(x0,-.35,z0,x1,-.025,z1,CEMENT,'Road')
+                for a,b,c,d in layout.pavement((x0,z0,x1,z1)):
+                    span(a,-.35,b,c,-.025,d,CEMENT,'Road')
         # Local +X runs along each road. Paint and raised median rails stop at crossings.
         for ang in (0,90):
             with place(layout.traffic['center'][0],ROAD,layout.traffic['center'][1],ang):
@@ -55,25 +57,19 @@ def ground():
                             for k in range(1,7):
                                 box(x+k*.41,.57,0,.052,.54,.064,'d7e2df')
     with place(name='Forecourt'):
-        # Laid courses and contrasting granite inset stripes.
-        for j in range(12):
+        # Large granite courses extend over the extra setback of the north entrance.
+        for j in range(26):
             z=10.25-1.25*j
             for i in range(59):
                 x=-44.95+i*1.85
-                if z<.05 and -13<x<45: continue
+                if z<-21 and x>-10: continue
                 color=rng.choice(['bbc0bf','c7c8be','b9beba','c0c3c0','bcbfb7'])
-                if j in (1,6,11) or i%10==9: color='979fa2'
+                if j in (1,6,17,24) or i%10==9: color='979fa2'
                 box(x,-.036,z,1.82,.072,1.22,color,'Road')
-        for i in range(6):
-            for j in range(52):
-                box(-45.25+i*1.5,-.036,-5.42-j*1.5,1.48,.072,1.47,
-                    rng.choice(['b1b7b5','a9afad','b6bcb9']) if i!=2 else '8b969c','Road')
-        for j in range(15):
-            z=-5.4-j*1.48
-            for i in range(10):
-                x=-36.3+i*1.48
-                if (x+16)**2+(z+20)**2<19.8**2: continue
-                box(x,-.036,z,1.46,.072,1.45,'bbbdb6','Road')
+        for i in range(11):
+            for j in range(67):
+                box(-45.25+i*1.5,-.036,-22.4-j*1.5,1.48,.072,1.46,
+                    rng.choice(['b1b7b5','a9afad','b6bcb7']) if i!=2 else '8b969c','Road')
         # Tactile paving follows the two pavements, with a gap for the crossing.
         for i in range(3):
             box(5,.019,8.02+.11*i,96,.032,.085,'e2af59')
@@ -210,12 +206,12 @@ def streetscape():
         lightpole(-74.3,-55+15*i,90)
         lightpole(-30+19*i,38.3,180)
     for i in range(10):
-        tree(-41.3,-69+i*6.9,rng.uniform(.75,1.2))
-    for i in (-27,-19,-10,5,26,38,49,56,71,86):
+        tree(-40.6,-79+i*6.9,rng.uniform(.75,1.2))
+    for i in (-26,-19,-9,5,26,38,49,56,71,86):
         tree(i,5.15,rng.uniform(.76,1.05))
     for j in range(14):
         tree(-78,-86+j*7.0,rng.uniform(.95,1.50),False)
-        tree(-31+j*8.5,43,rng.uniform(.82,1.21),False)
+        tree(-24+j*8.5,43,rng.uniform(.82,1.21),False)
     for x,z in [(-83,52),(-79,59),(-101,45),(-92,49),(-84,45)]:
         tree(x,z,1.3,False)
     # Continue the planted avenues past the two newly exposed side elevations.
@@ -225,6 +221,11 @@ def streetscape():
         z=70+j*9
         if z>101:tree(-41.5,z,rng.uniform(.95,1.18),False)
         tree(-78.5,z,rng.uniform(1.,1.3),False)
+    # Secondary allees frame the long side elevations without crossing the plaza.
+    for z in range(112,265,14):
+        tree(-22,z,rng.uniform(.89,1.22),False)
+    for x in range(55,128,13):
+        tree(x,53,rng.uniform(.94,1.19),False)
     for x,z,a in layout.street['benches']: bench(x,z,a)
     for s in layout.street['signs']: roadname(*s)
     metro(*layout.street['subway'])
@@ -272,12 +273,12 @@ def highrise(x,z,w,d,floors,style):
                 box(edge*(w/2-.4),h+2,0,.84,4,d+.51,pale)
                 box(edge*(w/2-.4),h+4.25,0,.38,.52,.38,'fc7564','Rim')
 
-TOWERS = [(-31,-141,25,30,21,4),(-89,-155,23,24,10,0),(-19,-175,19,19,15,2),(47,-92,15,23,12,0),(-94,-65,25,26,9,2),
-              (-115,-117,32,25,15,1),(-92,-172,29,24,12,0),(0,-142,23,21,14,2),
-              (31,-137,30,24,13,2),(70,-96,21,23,14,1),(70,-72,19,19,21,2),
-              (95,-72,23,23,12,3),(116,-25,19,24,21,1),(146,-20,26,29,13,3),
-              (116,-96,22,20,19,0),(129,195,27,22,12,3),(-162,96,23,24,15,0),
-              (-138,-26,24,23,11,2),(-140,-7,21,22,8,0),(129,132,33,27,13,3)]
+TOWERS = [(-31,-164,25,30,21,4),(-89,-155,23,24,10,0),(-19,-197,19,19,15,2),(57,-104,15,23,12,0),(-94,-65,25,26,9,2),
+              (-115,-117,32,25,15,1),(-92,-172,29,24,12,0),(0,-165,23,21,14,2),
+              (31,-167,30,24,13,2),(80,-118,21,23,14,1),(79,-96,19,19,21,2),
+              (103,-104,23,23,12,3),(130,-45,19,24,21,1),(146,-20,26,29,13,3),
+              (116,-96,22,20,19,0),(156,195,27,22,12,3),(-162,96,23,24,15,0),
+              (-138,-26,24,23,11,2),(-140,-7,21,22,8,0),(160,132,33,27,13,3)]
 
 def background():
     for t in TOWERS:
@@ -286,12 +287,12 @@ def background():
         for j,height in enumerate((27,31,40,18,33,42,26,39,33)):
             box(224,height/2,-38+j*16,19,height,15,'6c879b','Windows')
         for j in range(5):
-            box(122+j*18,8.6,52,16,17.2,23,'8093a3','Windows')
-            box(122+j*18,8.,-5,16,16.,18,'71899b','Windows')
+            box(151+j*18,8.6,52,16,17.2,23,'8093a3','Windows')
+            box(128+j*18,8.,-5,16,16.,18,'71899b','Windows')
         # Close the southern horizon with individually stepped urban blocks.
         for i,h in enumerate([27,42,37,56,32,26,49,23,34,41,25,36]):
             x=-165+20*i
-            box(x,h*.5,218 if x<-60 else 302,19,h,22,'738599','Windows')
+            box(x,h*.5,218 if x<-60 else 336,19,h,22,'738599','Windows')
         for j,h in enumerate((24,31,33,40)):
             box(-126,h*.5,119+j*24,26,h,22,'697f91','Windows')
 
@@ -304,7 +305,8 @@ def background():
             if abs(191*cos(theta)+59)<27 or abs(191*sin(theta)-24)<26: continue
             h=rng.randint(11,52)
             x,z=191*cos(theta),191*sin(theta)
-            if z>40 and -45<x<110:z+=143
+            if z>40 and -45<x<150:z+=330-z
+            if -64<x<67 and z<-100:z-=74
             box(x,h/2,z,rng.randrange(12,25),h,rng.randrange(15,33),
                 rng.choice(['7f91a1','a4aeb4','7290a5']),'Windows')
 

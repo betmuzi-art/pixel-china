@@ -15,6 +15,10 @@
 3. 沿金色指引线走到斑马线，跟随过街人群走向新百广场。地图固定北朝上，蓝白箭头表示视线方向，红色图钉表示目标，绿色对勾表示已到访。
 4. 走到新百广场转角大屏下面的入口。到访进度会自动保存在本机，下次启动仍然保留。
 
+**体验万象城下沉广场**　按 **7** 切到入口，再按 **F** 或 **V** 从扶梯前步行。沿左侧箭头按 **W** 踏上下行扶梯，松开后可随梯级到负一层，走出扶梯后可绕到另一侧上行。按 **6** 再步行，会从一层中庭前出发。地面指引线绕过广场开口，仍可直接走到两个商场的一层入口。
+
+![万象城下沉广场](tools/reference/stills/mixc_gate_dusk.jpg)
+
 | 操作 | 功能 |
 | --- | --- |
 | 1 至 5 | 新百广场全景、地铁口、主立面、鸟瞰、转角 |
@@ -38,12 +42,18 @@
 
 ## 版本范围
 
-- 两个主地标读取相同格式的模型、机位、入口、碰撞和灯光配置，11 个外围楼群区块按距离加载。主地标和路口常驻。
-- 12 条车道共 84 辆车，街区有 73 名行人。车辆会等待路口清空，公交车在站台停靠。交通模拟、画面绘制和车身碰撞分开处理。
+- 两个主地标读取相同格式的模型、机位、入口、碰撞和灯光配置，12 个外围楼群区块按距离加载。主地标和路口常驻。
+- 12 条车道共 84 辆车，街区有 120 名行人。车辆会等待路口清空，公交车在站台停靠。交通模拟、画面绘制和车身碰撞分开处理。
 - 玩家到访以入口距离判定。切换机位不会自动打卡。存档位于 `pixel-china` 用户目录下的 `user://visits-v1.json`，当前只保存地标首次到访时间。
-- 当前开放一个路口的户外街区。人车按预设路线活动，小地图提供步行指引。驾驶、进入商场和在店内消费等互动尚未实现。方块仅作为美术风格，已取消建造系统。
+- 当前开放一个路口的户外街区和万象城露天下沉广场。负一层商铺和地铁标识为外观布景。人车按预设路线活动，小地图提供步行指引。驾驶、进入商场和在店内消费等互动尚未实现。方块仅作为美术风格，已取消建造系统。
 
 [后续开发方向](docs/ROADMAP.md) ｜ [架构说明](docs/ARCHITECTURE.md) ｜ [地图数据格式](docs/WORLD_FORMAT.md) ｜ [建筑比例规范](docs/BUILDING_SCALE.md) ｜ [本机测试记录](views/performance-v03.txt)
+
+## 实景参考台
+
+开发时双击 [启动实景参考台.command](启动实景参考台.command)，或运行 `python3 tools/reference_desk.py`。在浏览器中按 **1 至 8** 选择游戏机位，点击 **百度街景** 沿街查看，或直接对照内置的 6 张实拍照片。**P** 可在照片或游戏截图上标注差异。笔记和导入照片保存在本机，独立于游戏存档。
+
+工具只需 Python 3.9 及以上版本。离线也能并排、滑动或叠加对照，联网街景使用百度地图的公开分享页。详见[操作、机位维护和照片署名](docs/REFERENCE_DESK.md)。
 
 ## 运行检查
 
@@ -55,11 +65,13 @@ python3 tools/check_building_scale.py
 python3 checks/test_building_scale.py
 python3 checks/test_city.py
 python3 checks/test_surfaces.py
+python3 checks/test_reference_desk.py
 godot --headless --path . --script res://checks/verify.gd
 godot --headless --path . --script res://checks/v02.gd
 godot --headless --path . --script res://checks/traffic.gd
 godot --headless --path . --script res://checks/v03.gd
 godot --headless --path . --script res://checks/minimap.gd
+godot --headless --path . --fixed-fps 60 --script res://checks/court.gd
 godot --path . --script res://checks/performance.gd
 godot --path . --resolution 2560x1440 --script res://checks/performance.gd -- --quality-switch
 godot --path . --resolution 2560x1440 -- --stills
@@ -71,8 +83,12 @@ godot --path . --resolution 2560x1440 -- --stills
 
 ## 建筑参考
 
+[查看六组实拍和改造前后画面对照](views/建筑改造对照.html)
+
 万象城的弧形裙楼、玻璃中庭参照[杰恩设计项目实景](https://www.jaid.cn/project/business/shopping/126.html?category=5)与[街景照片](https://www.sohu.com/a/519900139_121106842)，路口方位参考[万象城场地资料](https://www.hbscw.com/nd.jsp?id=137)。新百广场参照[国际在线](https://hebei.cri.cn/2021-12-19/5c43fa9c-825d-9380-ff3c-37374f7ce911.html)和[凤凰网河北](https://hebei.ifeng.com/c/8CEG7Vu592G)的照片。
 
-建筑按米建模，入口与过街路线保留原位。万象城以[天华设计作品集](https://www.dcbbs.com/p-180171.html)中的四座约 140 米塔楼为参考，游戏里两座公寓高 132、134 米，两座写字楼高 140、138 米，均从地面量至屋顶设备层顶部。新百主楼宽 72 米，进深 120 米，保留转角屏和玻璃电梯塔。
+建筑按米建模。以中山西路和中华大街交叉口为锚点，分别调整两座商场的位置和入口，在保留车道、过街线的基础上更新步行路线。万象城以[天华设计作品集](https://www.dcbbs.com/p-180171.html)中的四座约 140 米塔楼为参考，游戏里两座公寓高 132、134 米，两座写字楼高 140、138 米，均从地面量至屋顶设备层顶部。新百主楼宽 72 米，进深 120 米，保留转角屏和玻璃电梯塔。
 
-按主体平面轮廓估算，万象城裙楼约 29,076 平方米，新百主楼约 8,554 平方米，分别约为 OpenStreetMap 的[万象城](https://www.openstreetmap.org/way/593853526)和[新百广场](https://www.openstreetmap.org/way/953325327)轮廓面积的 94% 和 99%。新百主楼面积不含东翼和电梯塔。各塔位置和高度、广告、部分店名、广场及周边楼群均有艺术调整。
+按成品 GLB 接地面计算，万象城裙楼约 29,928 平方米，新百主楼约 8,499 平方米，分别约为 OpenStreetMap 的[万象城](https://www.openstreetmap.org/way/593853526)和[新百广场](https://www.openstreetmap.org/way/953325327)主体轮廓面积的 96.8% 和 98.0%。新百主楼面积不含东翼和电梯塔。两个主体的最近距离约 94.8 米，地图轮廓估算约 100 米，均包含道路和楼前空间。实际过街距离单独按路缘计算。
+
+万象城广场布局参考[路口鸟瞰和现场照片](docs/REFERENCE_DESK.md#照片来源与许可)。开口 38 × 24 米、下沉 5.4 米、扶梯水平长度 12 米为游戏设计估值。单塔位置、照明、商铺、广场雕塑与周边楼群按方块画风调整。新百转角屏保留原画面，玻璃电梯塔冠仍是[已登记的高度例外](docs/BUILDING_SCALE.md)。

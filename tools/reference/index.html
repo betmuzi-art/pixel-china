@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>实景参考台 · 像素中国</title>
+  <link rel="icon" href="/logo.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="mast">
+    <div class="wrap bar">
+      <img src="/logo.svg" width="35" height="35" alt="">
+      <strong>实景参考台</strong><span class="brand">像素中国 · 石家庄</span>
+      <span class="spacer"></span>
+      <span id="saved" role="status">正在读取…</span>
+      <button id="help" class="quiet" title="使用帮助与快捷键"><i data-icon="help"></i><span>使用帮助</span></button>
+      <button id="export" class="outlined"><i data-icon="download"></i>导出记录</button>
+    </div>
+  </header>
+  <main class="wrap" hidden>
+    <section class="place bar">
+      <div class="place-name">
+        <h1 id="landmark"></h1><i data-icon="down"></i>
+        <select id="sites" aria-label="切换地标"></select>
+      </div>
+      <a id="map" target="_blank" rel="noopener noreferrer" title="在百度地图查看路口">
+        <i data-icon="location"></i><span id="address"></span><i data-icon="external"></i>
+      </a>
+      <span class="spacer"></span>
+      <input hidden type="file" id="upload" multiple accept="image/png,image/jpeg,image/webp">
+      <button id="import" class="outlined" title="导入实拍照片，也可以拖放或粘贴"><i data-icon="upload"></i>导入照片</button>
+      <button id="street" class="primary"><i data-icon="panorama"></i><span>百度街景</span></button>
+    </section>
+    <div class="workbench">
+      <section class="panel viewer" id="viewer" aria-label="画面对照">
+        <div id="tools" class="bar">
+          <div id="modes" class="segment">
+            <button data-mode="pair" aria-pressed="true"><i data-icon="pair"></i>并排</button>
+            <button data-mode="wipe" aria-pressed="false"><i data-icon="wipe"></i>滑动</button>
+            <button data-mode="blend" aria-pressed="false"><i data-icon="layers"></i>叠加</button>
+          </div>
+          <div class="bar" id="streetTools" hidden>
+            <i data-icon="panorama"></i><select id="streets" aria-label="街景预设位置"></select>
+            <a id="pop" target="_blank" rel="noopener noreferrer" title="用新标签页打开街景"><i data-icon="external"></i></a>
+          </div>
+          <span class="spacer"></span>
+          <div class="bar" id="imageTools">
+            <button id="pin" class="quiet" title="在图片上添加标注 (P)" aria-pressed="false"><i data-icon="pin"></i><span>标注</span></button>
+            <button id="grid" class="icon" title="构图参考线 (G)" aria-pressed="false"><i data-icon="grid"></i></button>
+            <button id="linked" class="icon" title="联动两张图的缩放和平移" aria-pressed="true"><i data-icon="link"></i></button>
+            <span class="divider"></span>
+            <button id="minus" class="icon" title="缩小 (−)"><i data-icon="minus"></i></button>
+            <button id="scale" title="重置缩放与位置 (0)">100%</button>
+            <button id="plus" class="icon" title="放大 (+)"><i data-icon="plus"></i></button>
+            <button id="reset" class="icon" title="恢复默认视图 (0)"><i data-icon="reset"></i></button>
+          </div>
+          <button id="together" hidden class="quiet" aria-pressed="false" title="街景与游戏同屏对照"><i data-icon="pair"></i>同屏对照</button>
+          <button id="leaveStreet" hidden class="icon" title="返回照片对照"><i data-icon="photos"></i></button>
+          <span class="divider"></span>
+          <button id="expand" class="icon" title="展开或收起画面 (F)" aria-pressed="false"><i data-icon="expand"></i></button>
+        </div>
+        <div id="stage" data-mode="pair">
+          <div id="real" class="pane">
+            <div class="plane"><img draggable="false" alt="实景照片"></div>
+            <span class="badge"><i data-icon="camera"></i>实景照片</span>
+          </div>
+          <div id="game" class="pane">
+            <div class="plane"><img draggable="false" alt="Godot 游戏截图"></div>
+            <span class="badge"><i data-icon="cube"></i>游戏画面</span>
+          </div>
+          <div id="splitter" role="slider" tabindex="0" aria-label="实景显示比例" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><i data-icon="arrows"></i></div>
+          <div id="blendControl" class="floating">
+            <span>实景</span><input type="range" id="opacity" aria-label="游戏画面不透明度" min="0" max="100" value="50"><span>游戏</span>
+          </div>
+          <div id="alignment" class="floating" hidden>调整<select id="layer" aria-label="单独调整的图层"><option value="real">实景</option><option value="game">游戏</option></select></div>
+          <div id="pinHelp" class="floating" hidden>点击画面添加标注，按 Esc 取消</div>
+          <div id="streetLayer" hidden></div>
+        </div>
+        <div class="bar under" id="photoBar">
+          <div class="bar" id="photos" aria-label="选择实景照片"></div>
+          <button id="credit" class="quiet" title="查看照片与来源"></button>
+          <span class="spacer"></span>
+          <div id="hours" class="bar" aria-label="选择游戏光照"></div>
+        </div>
+        <div class="bar under" id="streetBar" hidden>
+          <span>百度地图全景 · 拖动环视，点击路面箭头前进</span>
+          <span class="spacer"></span>
+          <button class="quiet" id="reload"><i data-icon="reset"></i>回到预设</button>
+          <a id="streetLink" target="_blank" rel="noopener noreferrer">独立打开 <i data-icon="external"></i></a>
+        </div>
+      </section>
+      <aside class="panel" id="inspector">
+        <div class="bar current">
+          <span id="number"></span><h2 id="shot"></h2>
+          <span class="spacer"></span><button id="params" class="quiet">参数<i data-icon="right"></i></button>
+        </div>
+        <button id="livePreview" hidden title="放大游戏画面，与街景同屏查看">
+          <img alt="当前游戏机位"><span class="badge"><i data-icon="expand"></i>游戏画面</span>
+        </button>
+        <div class="metrics">
+          <div><span>机位高度</span><strong id="height"></strong></div>
+          <div><span>朝向</span><strong id="bearing"></strong></div>
+          <div><span>垂直视角</span><strong id="fov"></strong></div>
+        </div>
+        <section id="todo">
+          <div class="bar"><h3><i data-icon="checklist"></i>核对清单</h3><span class="spacer"></span><span id="count"></span></div>
+          <div id="checks"></div>
+        </section>
+        <section id="notes">
+          <h3><i data-icon="note"></i>观察笔记</h3>
+          <textarea id="note" maxlength="12000" aria-label="当前机位的观察笔记" placeholder="记录实景与模型的差异、待修改的细节…"></textarea>
+          <div id="pins"></div>
+        </section>
+      </aside>
+    </div>
+    <section id="film">
+      <div class="bar filmhead">
+        <h2><i data-icon="film"></i>游戏机位</h2>
+        <span id="total"></span><span class="spacer"></span>
+        <span id="keyHint"></span>
+        <button id="prev" class="outlined icon" title="上一个机位 (←)"><i data-icon="left"></i></button>
+        <button id="next" class="outlined icon" title="下一个机位 (→)"><i data-icon="right"></i></button>
+      </div>
+      <nav id="shots" aria-label="选择游戏机位"></nav>
+    </section>
+  </main>
+  <p id="error" hidden></p>
+  <dialog id="dialog">
+    <div class="bar"><h2 id="dialogTitle"></h2><span class="spacer"></span><button class="icon" id="close" title="关闭"><i data-icon="close"></i></button></div>
+    <div id="content"></div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+  <div id="drop" hidden>松开以导入当前地标的照片</div>
+</body>
+</html>

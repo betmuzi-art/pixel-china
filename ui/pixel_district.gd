@@ -82,7 +82,7 @@ func _neighbourhood():
             if rng.randi_range(0,4)==0:_pixel(x+2,z+1,"seam")
     for z in range(-160,189,36):
         for x in range(-197,197,41):
-            if x>-83 and x<46 and z>-96 and z<118: continue
+            if x>-115 and x<136 and z>-154 and z<189: continue
             _r(x,z,38,33,"seam")
             _r(x+1,z+1,36,31,"lawn")
             _block(x+3,z+3,17,16,"blue","slate","glass")
@@ -119,13 +119,13 @@ func _neighbourhood():
     for z in range(-126,162,8):
         _tree(-118,z,2)
         _tree(-87,z,3 if z%3==0 else 2)
-    for x in range(48,180,28):
+    for x in range(128,190,28):
         for z in [-72,-26,50,87,123]:
             _block(x,z,24,27,"blue","slate","glass")
             _r(x-1,z+29,25,4,"grass")
     for x in range(-182,171,7):
-        _tree(x,114,3)
-        _tree(x,-91,2)
+        if x < -87 or x>135: _tree(x,114,3)
+        if x < -44 or x>119: _tree(x,-91,2)
 
 func _avenues():
     var cx:=roundi(transport.center[0])
@@ -292,6 +292,28 @@ func _mall(site:Dictionary):
         _r(x-5,z+15,1,23,"pearl")
         for i in range(7):_pixel(x-7,z+17+3*i,"ochre")
 
+    if data.has("court"):
+        _court(site.transform,data.court)
+
+func _court(tr:Transform3D,c:Dictionary):
+    var w:float=c.size[0]*.5
+    var d:float=c.size[1]*.5
+    var local:=tr.translated_local(Vector3(c.center[0],0,c.center[1]))
+    for strip in [[-w,-d,w,d,"ink"],[-w+1,-d+1,w-1,d-1,"shade"],
+            [-w+3,-d+3,w-3,d-3,"rim"],[-8,-3,-2,3,"ochre"],[-6,-2,-4,2,"warm"]]:
+        _local_rect(local,strip)
+    for x in c.lane_x:
+        _local_rect(local,[x-1,d-c.run,x+1,d+1,"navy"])
+        for i in range(0,int(c.run),3):
+            _local_rect(local,[x-.9,d-i,x+.9,d-i+1,"shine"])
+
+func _local_rect(tr:Transform3D,r:Array):
+    var corners:=PackedVector2Array()
+    for p in [[r[0],r[1]],[r[2],r[1]],[r[2],r[3]],[r[0],r[3]]]:
+        var v:=tr*Vector3(p[0],0,p[1])
+        corners.append(Vector2(v.x,v.z))
+    _fill(corners,Vector2i.ZERO,r[4])
+
 func _fill(poly:PackedVector2Array,delta:Vector2i,key:String):
     var bounds:=Rect2(poly[0],Vector2.ZERO)
     for p in poly:bounds=bounds.expand(p)
@@ -346,6 +368,6 @@ func _furniture():
     for i in range(0,120,12):
         _r(-39,52+i,4,7,"grass")
         _tree(-37,55+i,2)
-    for b in [[-20,51],[-11,48],[-3,47],[22,45],[-25,8],[-18,8],[-7,8]]:
+    for b in [[-25,8],[-18,8],[-7,8]]:
         _r(b[0],b[1],5,1,"edge")
         for j in [0,2,4]:_pixel(b[0]+j,b[1],"coral" if j==2 else "light")

@@ -53,7 +53,7 @@ func _run():
     for site in city.sites:
         var tr:Transform3D=site.transform
         var line:=PhysicsRayQueryParameters3D.create(site.entry+Vector3.UP,tr.origin+Vector3.UP,1)
-        if site.id=="xinbai":line.to=Vector3(-24,1,-11)
+        if site.id=="xinbai":line.to=tr*Vector3(-24,1,-11)
         check(not space.intersect_ray(line).is_empty(),"Missing entrance collision: "+site.id)
         if site.data.has("quarter_circle"):
             var rear:Vector3=tr*Vector3(0,1,-site.data.quarter_circle.back)

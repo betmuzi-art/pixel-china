@@ -29,7 +29,7 @@ def contour():
 
 def bottom(s):
     # A tall arch over the LED corner and a second low scallop over the east doors.
-    return round((7.65+19.9*exp(-(abs(s)/16.5)**3.15)+2.18*exp(-((s-53)/7.0)**2))*2)/2
+    return round((8.12+19.55*exp(-(abs(s)/18.35)**2.67)+2.70*exp(-((s-53)/9.3)**2))*2)/2
 
 def facade():
     # The podium has a continuous blue-glass core behind both the flanks and the bends.
@@ -66,8 +66,12 @@ def facade():
             if i%2==0:
                 box(.125,33.87,-.18,.5,.24,1.26,WHITE)
                 box(.125,33.57,-.19,.5,.11,1.12,'b6c0c1')
-                box(.125,wall-.24,-.26,.5,.45,1.15,'415366')
-                box(.125,wall-.035,.37,.5,.19,.22,'f6cf88','Rim')
+                box(.125,wall-.38,-.39,.5,.72,1.76,'353b44')
+                box(.125,wall-.56,.515,.5,.28,.13,'554e4b')
+                box(.125,wall-.061,.57,.5,.16,.27,'ffd09c','ArchLight')
+                box(.125,wall-.74,-.36,.5,.084,1.5,'211f28')
+                if abs(s)<35:box(.125,wall-.657,.24,.5,.085,.24,'ffd49e','Rim')
+                box(.125,33.73,.392,.5,.085,.21,'ffe4a5','Rim')
             # Perforations on a staggered lattice. The aluminium is solid between
             # apertures, with a real 34 cm reveal from the face to the glazing.
             holes=[]
@@ -76,24 +80,28 @@ def facade():
                 offset=1.5*(j%2)
                 dx=abs((s-offset+1.5)%3-1.5)
                 scale=1-(j/14)**1.55
-                hw=1.055*scale
+                hw=.954*scale
                 if dx >= hw: continue
-                hh=round(1.56*scale*(1-dx/hw)*4)/4
+                hh=round(1.49*scale*(1-dx/hw)*6)/6
                 if hh<=0 or cy-hh<wall+.18: continue
                 holes.append((cy-hh,cy+hh,j))
             last=wall
-            col=['f3f1e6','eeeee6','f2f1e8','e9ece7','f0efe7'][int((s+80)//2)%5]
+            col='e8e8de'
+            def panel(y0,y1):
+                # Store the local perimeter and course in UV for the diagonal metal joints.
+                if y1>y0:
+                    box(0,(y0+y1)*.5,-.04,.25,y1-y0,.62,col,'Ceramic',window_grid=(s,0.))
             for a,b,j in holes:
-                span(-.125,last,-.35,.125,a,.27,col,'Ceramic')
+                panel(last,a)
                 # Warm-to-cool pixel lighting stays behind the metal lips.
                 tint=['387184','468996','407686','355971'][int((s+99)//3+j)%4]
                 span(-.125,a-.01,-.48,.125,b+.01,-.26,tint,'Diamond')
                 last=b
-            span(-.125,last,-.35,.125,top,.27,col,'Ceramic')
+            panel(last,top)
         with place(x,0,z,angle,'Curtain'):
             # Glass courses continue inside the stepped reveals.
             if i%2 == 0:
-                box(.125,(wall-.35)*.5,-.89,.5,wall-.35,.86,GLASS[int((s+120)//1.5)%6],'Glass')
+                box(.125,(wall-.69)*.5,-.94,.5,wall-.69,.86,GLASS[int((s+120)//4.5)%6],'Glass')
                 box(.125,4.72,-.40,.50,.60,1.2,'1c3140')
                 for j in range(1,8):
                     y=4.9+j*3.5
@@ -107,6 +115,15 @@ def facade():
                     box(.125,5.1,.05,.5,.26,2.75,INK)
                     box(.125,5.25,.72,.5,.16,1.55,'b5906d')
                     box(.125,5,1.46,.5,.14,.08,IVORY,'Rim')
+    # The arch has a continuous illuminated inner edge across each stair in the shell.
+    last=None
+    with place(name='ArchJoints'):
+        for x,z,a,s in contour():
+            y=bottom(s)
+            if last is not None and last!=y:
+                with place(x,0,z,a):
+                    box(-.117,(y+last)*.5-.08,.575,.119,abs(y-last)+.08,.28,'ffe1af','ArchLight')
+            last=y
     # Northern return and service walls, parapets and plant.
     with place(name='Returns'):
         box(35.98,16.82,-back/2,.4,33.64,back,'b9c7cc')
@@ -204,13 +221,39 @@ def entrance(w):
             box(x-.6,2.54,.55,.12,4,.08,'ffdb86','Rim')
     box(0,4.82,.83,w+.36,.45,2.65,'394753')
     box(0,4.91,2.18,w+.48,.17,.18,'f0b875','Light')
-    box(0,5.81,.10,w+.12,1.80,.47,'763b30')
+    box(0,5.81,.55,w+.12,1.76,.53,'433b37')
     box(0,6.76,.01,w+.22,.18,.94,'d3ae79')
-    lettering('新 百 广 场',0,5.91,.42,min(w*.67,8.25),1.23,'fff0b9','Light',px=36,weight=0,depth=.13)
+    lettering('新 百 广 场',0,5.91,.90,min(w*.67,8.25),1.23,'fff0b9','Light',px=36,weight=0,depth=.13)
 
 def shops():
     with place(-30.02,0,-5.98,-45,'SouthwestDoors'):
         entrance(14)
+        for side in (-1,1):
+            box(side*7.08,2.47,.49,.38,4.94,2.18,'394653')
+            box(side*7.08,2.45,1.61,.22,4.84,.085,'d2aa75','Rim')
+        for k in range(7):
+            box((k-3)*1.92,4.53,1.26,1.15,.06,.28,'fff1d3','Light')
+        for i in range(3):
+            box(0,.035-i*.01,2.18+i*.55,14.57,.064,.518,'928e87')
+    with place(name='WindowGallery'):
+        # A shared transom, with individual displays below the shallow second arch.
+        for i in range(9):
+            u=-8.25+i*5.05
+            tone=['364348','8c4d46','d9c4a5','325a61','b8966f','37424b','6e413a','c0a384','2d3a43'][i]
+            box(u,6.11,.32,5.03,2.12,.29,tone)
+            box(u,7.24,.49,5.05,.19,.31,'99866c')
+            box(u,7.36,.58,5.05,.065,.13,'fed9a4','Rim')
+            box(u-2.48,6.15,.52,.067,2.14,.106,'c7c9c1')
+            if i in (0,1,2,3,7,8):
+                word=['JEWEL','光影','SHIMEN','北 国','春','绽','时光','ATELIER','VISION'][i]
+                lettering(word,u,6.13,.552,3.35,.71,'ffe6c6' if i!=2 else '423939','Rim',font=HEAVY if word.isascii() else FONT,px=20,depth=.085)
+        for u in (-10,-6,-2):
+            box(u,2.24,.197,3.81,4.42,.27,'202b31','Glass')
+            for j in range(3):
+                box(u+(j-1)*1.1,.61,.46,.99,.87,.45,'97755a')
+                box(u+(j-1)*1.1,1.06,.48,1,.058,.37,'ffcf8e','Light')
+                box(u+(j-1)*1.1,1.5,.46,.5,.84,.28,['754941','a88461','b9a48e'][j])
+            box(u,3.76,.51,3.57,.12,.24,'ffecc0','Light')
     with place(16,0,0,0,'MainDoors'):
         entrance(17.85)
     with place(-36,0,-40,-90,'WestDoors'):
@@ -307,7 +350,7 @@ def build():
     facade()
     shops()
     billboard()
-    sign(17.4,29,.55,1.08)
+    sign(17.4,29,.55,.94)
     tower()
     save('xinbai.glb')
 

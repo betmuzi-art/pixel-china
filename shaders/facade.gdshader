@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode diffuse_lambert, specular_schlick_ggx;
 uniform int kind = 0;
 uniform int phase = 0;
+instance uniform float belt_speed = 0.55;
 uniform float evening = 0.0;
 uniform float rain = 0.0;
 
@@ -34,6 +35,11 @@ void vertex(){
         float breeze=sin(TIME*1.28+root.x*.43+root.z*.2)+.35*sin(TIME*2.22+root.z*.51);
         VERTEX.xz += vec2(.117,.047)*bend*breeze*(1.+rain*.8);
     }
+    if(kind==22){
+        // UV holds the signed run and rise of one escalator tread in local metres.
+        float phase_step=fract(TIME*belt_speed/max(.01,abs(UV.x)))-.5;
+        VERTEX.zy+=UV*phase_step;
+    }
     local_pos=VERTEX;
     wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
     wn=normalize(MODEL_NORMAL_MATRIX*NORMAL);
@@ -51,15 +57,17 @@ void fragment(){
         float cell=hash(floor(p*(kind==1?.61:1.9)));
         c*=.953+.052*grain+.046*cell;
         if(kind==1){
-            // Thin seams between ivory rain-screen panels.
-            vec2 grid=abs(fract((p+vec2(.05,.0))/vec2(3.,1.92))-.5);
-            float seam=smoothstep(.482,.499,max(grid.x,grid.y));
-            c*=1.-.11*seam*fine;
+            // Match the two diagonal joints to the staggered diamond aperture grid.
+            float u=UV.x+clamp(abs(wn.z)>.5 ? local_pos.x-round(local_pos.x*4.-.5)*.25-.125 :
+                local_pos.z-round(local_pos.z*4.-.5)*.25-.125,-.125,.125);
+            float course=(local_pos.y-9.3)/1.92;
+            vec2 seams=abs(fract(vec2(u/3.+course*.5,u/3.-course*.5))-.5);
+            float seam=1.-smoothstep(.008,.023,min(seams.x,seams.y));
+            c*=1.-.31*seam*fine;
             float h=clamp((wp.y-7.)*.04,0.,1.);
-            float wave=.5+.5*sin(p.x*.133+p.y*.19);
-            vec3 wash=mix(vec3(.24,.084,.038),vec3(.052,.072,.29),h);
-            EMISSION=night*(wash*(.3+.16*wave)+vec3(.014,.010,.024));
-            ROUGHNESS=.64;
+            vec3 wash=mix(vec3(.075,.044,.034),vec3(.037,.048,.089),h);
+            EMISSION=night*(wash+smoothstep(31.5,34.,wp.y)*vec3(.18,.14,.08));
+            ROUGHNESS=.62;
         }
     } else if(kind==2 || kind==3 || kind==4){
         vec3 ray=reflect(-normalize(CAMERA_POSITION_WORLD-wp),wn);
@@ -80,12 +88,19 @@ void fragment(){
         EMISSION+=night*lit*.58;
         if(kind==2 && wp.y<2.7)EMISSION*=.28;
     } else if(kind==5){
-        float pulse=.5+.5*sin(p.x*.133+p.y*.24+TIME*.27);
-        vec3 glow=mix(vec3(.23,.28,1.58),vec3(1.59,.65,.13),pulse);
-        EMISSION=night*glow*(.9+.47*hash(floor(p*.5)));
+        float pulse=.5+.5*sin(p.x*.094+p.y*.073+TIME*.13);
+        vec3 glow=mix(vec3(.035,.79,.66),vec3(1.16,.56,.048),pulse);
+        EMISSION=night*glow*(.82+.15*hash(floor(p*.5)));
         ROUGHNESS=.36;
     } else if(kind==6){
-        EMISSION=mix(c*.15,vec3(1.6,.53,.07),night);
+        EMISSION=mix(c*.15,vec3(1.40,.012,.009),night);
+    } else if(kind==24){
+        EMISSION=c*night*2.05;
+        ROUGHNESS=.35;
+    } else if(kind==25){
+        float rim_color=smoothstep(6.,24.,local_pos.y);
+        EMISSION=night*mix(vec3(1.12,.8,.62),vec3(1.8,.12,.055),rim_color);
+        c*=.84;
     } else if(kind==7 || kind==8){
         EMISSION=c*((kind==7?.46:.15)+1.38*night);
     } else if(kind==9){
@@ -121,7 +136,7 @@ void fragment(){
                 rim*=1.-band;
             }
         }
-        EMISSION=night*mix(vec3(.009,.034,.068),vec3(.86,.47,.16),warm*rim)*step(abs(wn.y),.8);
+        EMISSION=night*mix(vec3(.009,.034,.068),vec3(.86,.47,.16),warm*rim)*step(abs(wn.y),.8)*(tower?.63:1.);
         ROUGHNESS=.38;
         SPECULAR=.38;
     } else if(kind==12){
@@ -139,7 +154,8 @@ void fragment(){
         }else{c=vec3(.025,.043,.052);}
     } else if(kind==21){
         float line=hash(vec2(floor(local_pos.y*1.8),floor(local_pos.x*.19)));
-        c*=.91+.1*line+.05*grain;
+        float joint=smoothstep(.47,.5,abs(fract(local_pos.y*1.57)-.5));
+        c*=(.94+.048*line+.035*grain)*(1.-.18*joint*fine);
         float gold=mix(.2,.77,1.-smoothstep(6.,24.,local_pos.y));
         EMISSION=vec3(.26,.119,.034)*night*gold;
         ROUGHNESS=.59;

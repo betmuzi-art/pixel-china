@@ -15,6 +15,16 @@ static func point(p: Array) -> Vector3:
 
 ## Depth from the local frontage along -Z. Mirrors tools/mixc.py in metres.
 static func profile_depths(q:Dictionary,u:float) -> Vector2:
+    if q.has("front_samples"):
+        var points:Array=q.front_samples
+        var depth:float=points[-1][1]
+        for i in range(1,points.size()):
+            var a:Array=points[i-1]
+            var b:Array=points[i]
+            if u<=b[0]:
+                depth=lerpf(a[1],b[1],inverse_lerp(a[0],b[0],u))
+                break
+        return Vector2(roundf(2.*depth)*.5,q.back-absf(u-q.rear_corner))
     var r:=minf(absf(u),q.get("straight_from",INF))
     var front:float=q.curve*r*r+q.flare*maxf(0.,r-q.flare_start)+absf(u)-r
     var back:float=q.back-absf(u-q.get("rear_corner",u))
@@ -25,7 +35,7 @@ static func tower_transform(t:Dictionary,base:float) -> Transform3D:
 
 func _init(source:Dictionary=CITY.data, network:Dictionary=TRAFFIC.data) -> void:
     config=source
-    transport=network
+    transport=network.duplicate(true)
     for key in config.landmarks:
         var path:="res://data/landmarks/%s.json"%key
         var res:=load(path) as JSON
@@ -52,6 +62,8 @@ func add_site(params:Dictionary) -> bool:
     for shot in params.views:
         if not shot is Dictionary or not shot.has_all(["eye","target","fov"]): return false
         if not _valid_point(shot.eye) or not _valid_point(shot.target):return false
+        if shot.has("walk_start") or shot.has("walk_look"):
+            if not _valid_point(shot.get("walk_start")) or not _valid_point(shot.get("walk_look")):return false
         if shot.eye==shot.target or not (shot.fov is float or shot.fov is int) or shot.fov<=1. or shot.fov>=130.: return false
     var tr:=Transform3D(Basis(Vector3.UP,deg_to_rad(params.get("yaw",0))),point(params.origin))
     var index:=sites.size()
@@ -62,12 +74,18 @@ func add_site(params:Dictionary) -> bool:
         "radius":float(params.get("radius",5.)),"first_view":views.size()})
     for shot in params.views:
         add_view(shot,tr,index)
+    for path in params.get("paths",[]):
+        var a:=tr*Vector3(path[0],path[5],path[1])
+        var b:=tr*Vector3(path[2],path[5],path[3])
+        transport.sidewalks.append([a.x,a.z,b.x,b.z,path[4],a.y])
     return true
 
 func add_view(shot:Dictionary,tr:Transform3D,index:int) -> void:
     views.append([tr*point(shot.eye),tr*point(shot.target),float(shot.fov)])
     metadata.append({"site":index,"orbit":float(shot.get("orbit",0.)),
         "limit":float(shot.get("limit",PI))})
+    if shot.has("walk_start"):
+        metadata[-1].start={"spawn":tr*point(shot.walk_start),"look":tr*point(shot.walk_look)}
 
 func instantiate_sites(parent:Node3D) -> void:
     for site in sites:
@@ -76,6 +94,10 @@ func instantiate_sites(parent:Node3D) -> void:
         landmark.name=site.id
         landmark.transform=site.transform
         parent.add_child(landmark)
+        if site.data.has("court"):
+            var c:Dictionary=site.data.court
+            for piece in landmark.find_children("*__Tread","MeshInstance3D",true,false):
+                piece.set_instance_shader_parameter("belt_speed",float(c.speed))
 
 func arrival(p:Vector3) -> int:
     for i in range(sites.size()):

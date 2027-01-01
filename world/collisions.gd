@@ -21,7 +21,7 @@ func setup(scene:Node3D,city:Map,district:Node3D) -> void:
     bulk=StaticBody3D.new()
     bulk.name="StreetAndBuilding"
     scene.add_child(bulk)
-    from_row(street.ground)
+    _ground(city,street.ground)
     for t in district.trees:
         var p:=Vector3(t[0],0,t[1])
         if t[3]==1: box(p+Vector3.UP*.33,Vector3(2.69,.66,2.69))
@@ -60,11 +60,94 @@ func setup(scene:Node3D,city:Map,district:Node3D) -> void:
         box(Vector3(hedge.x,.44,hedge.start+1.8+idx*hedge.spacing),Vector3(.66,.88,4.3))
     for site in city.sites: _landmark(scene,site)
 
+func _ground(city:Map,row:Array) -> void:
+    var rects:Array[Rect2]=[Rect2(row[0]-row[3]/2,row[2]-row[5]/2,row[3],row[5])]
+    for site in city.sites:
+        if not site.data.has("court"):continue
+        var c:Dictionary=site.data.court
+        var middle:Vector3=site.transform*Vector3(c.center[0],0,c.center[1])
+        var basis:Basis=site.transform.basis
+        var span:Vector3=basis.x.abs()*float(c.size[0])+basis.z.abs()*float(c.size[1])
+        var size:=Vector2(span.x,span.z)
+        var hole:=Rect2(Vector2(middle.x,middle.z)-size*.5,size)
+        var remaining:Array[Rect2]=[]
+        for r in rects:
+            if not r.intersects(hole):
+                remaining.append(r)
+                continue
+            var cut:=r.intersection(hole)
+            remaining.append(Rect2(r.position,Vector2(cut.position.x-r.position.x,r.size.y)))
+            remaining.append(Rect2(cut.end.x,r.position.y,r.end.x-cut.end.x,r.size.y))
+            remaining.append(Rect2(cut.position.x,r.position.y,cut.size.x,cut.position.y-r.position.y))
+            remaining.append(Rect2(cut.position.x,cut.end.y,cut.size.x,r.end.y-cut.end.y))
+        rects=remaining
+    for r in rects:
+        if r.has_area():box(Vector3(r.get_center().x,row[1],r.get_center().y),Vector3(r.size.x,row[4],r.size.y))
+
+func _court(c:Dictionary) -> void:
+    var base:=bulk
+    bulk=StaticBody3D.new()
+    bulk.name="SunkenCourt"
+    base.add_child(bulk)
+    bulk.position=Vector3(c.center[0],0,c.center[1])
+    var w:float=c.size[0]*.5
+    var d:float=c.size[1]*.5
+    var apron:=w+d+.5
+    var drop:float=c.drop
+    for seat in c.benches:
+        box(Map.point(seat)+Vector3.UP*.44,Vector3(3.76,.88,1.42))
+    for light in c.lamps:
+        box(Vector3(light[0],2.5,light[1]),Vector3(.43,5.,.43))
+    for post in c.markers:
+        box(Map.point(post)+Vector3.UP*1.16,Vector3(1.36,2.32,.28))
+    var lane:float=c.lane_width
+    var start:float=c.lane_x[0]-lane*.5
+    var end:float=c.lane_x[-1]+lane*.5
+    box(Vector3(0,-drop-.15,0),Vector3(2*w,.40,2*d))
+    box(Vector3(-5,-drop+2.4,0),Vector3(4.4,5.,4.4))
+    box(Vector3(-5,-drop+.24,0),Vector3(7.5,.49,7.5))
+    for side in [-1,1]:
+        box(Vector3(0,-.45,side*(apron+d)*.5),Vector3(2*apron,1.,apron-d))
+        box(Vector3(side*(w+apron)*.5,-.45,0),Vector3(apron-w,1.,2*d))
+        box(Vector3(side*w,.6,0),Vector3(.2,1.2,2*d))
+        box(Vector3(side*(w-.55),-drop*.5,0),Vector3(1.13,drop,2*d))
+    box(Vector3(0,-drop*.5,-d+.52),Vector3(2*w,drop-.12,1.07))
+    box(Vector3((start-w)*.5,-drop*.5,d-.52),Vector3(start+w,drop-.12,1.07))
+    box(Vector3((end+w)*.5,-drop*.5,d-.52),Vector3(w-end,drop-.12,1.07))
+    box(Vector3((start+end)*.5,-drop*.5,d+.12),Vector3(end-start,drop-.2,.21))
+    box(Vector3(0,.6,-d),Vector3(2*w,1.2,.21))
+    box(Vector3((start-w)*.5,.6,d),Vector3(start+w,1.2,.21))
+    box(Vector3((end+w)*.5,.6,d),Vector3(w-end,1.2,.21))
+    var run:float=c.run
+    var slope:=Basis(Vector3.RIGHT,-atan2(drop,run))
+    var length:=Vector2(run,drop).length()
+    var midpoint:=Vector3(0,-drop*.5,d-run*.5)
+    for x in [start,start+lane,end]:
+        box(midpoint+Vector3(x,.28,0),Vector3(.23,1.24,length))
+        var flank:=bulk.get_child(-1) as CollisionShape3D
+        flank.basis=slope
+        for door in [Vector3(x,.46,d+.53),Vector3(x,.46-drop,d-run-.53)]:
+            box(door,Vector3(.23,.95,1.09))
+    for i in range(c.lane_x.size()):
+        var belt:=StaticBody3D.new()
+        belt.name="Down" if i==0 else "Up"
+        bulk.add_child(belt)
+        belt.position=midpoint+Vector3(c.lane_x[i],.05,0)-slope.y*.12
+        var deck:=CollisionShape3D.new()
+        deck.shape=BoxShape3D.new()
+        deck.shape.size=Vector3(lane-.12,.24,length)
+        deck.basis=slope
+        belt.add_child(deck)
+        var velocity:=Vector3(0,drop/run,1)*float(c.speed)*(-1. if i==0 else 1.)
+        belt.constant_linear_velocity=bulk.global_basis*velocity
+    bulk=base
+
 func _landmark(scene:Node3D,site:Dictionary) -> void:
     bulk=StaticBody3D.new()
     bulk.name=site.id+"_footprint"
     bulk.transform=site.transform
     scene.add_child(bulk)
+    if site.data.has("court"): _court(site.data.court)
     for shape in site.data.get("boxes",[]): from_row(shape)
     if site.data.has("quarter_circle"):
         var a:Dictionary=site.data.quarter_circle

@@ -19,8 +19,8 @@ func setup(scene) -> void:
     road=plaza.paint("Road")
     # The probe sees layer 2 (the city beyond the glass), not the facade itself.
     probe.name="StreetPanorama"
-    probe.size=Vector3(160,90,160)
-    probe.position=Vector3(-34,12,8)
+    probe.size=Vector3(235,100,250)
+    probe.position=Vector3(-10,12,39)
     probe.origin_offset=Vector3(-6,0,3)
     probe.cull_mask=2
     probe.intensity=1.03
@@ -109,7 +109,7 @@ func _process(dt:float) -> void:
     if ready_frames>15 and reflected_phase!=int(plaza.evening):
         reflected_phase=int(plaza.evening)
         # Moving a once-updated probe requests a fresh capture at a time boundary.
-        probe.position.x=-34.+reflected_phase*.04
+        probe.position.x=-10.+reflected_phase*.04
     if wetness>0. or raining:
         _sync_mirror()
         drops.position=plaza.cam.position-plaza.cam.basis.z*7.+Vector3.UP*2.
