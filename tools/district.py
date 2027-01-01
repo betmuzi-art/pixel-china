@@ -1,6 +1,6 @@
 """One self-contained junction plus streamed city blocks and reusable props."""
 from mesh import *
-import street, life
+import street, life, layout
 from random import Random
 
 def sprout(style):
@@ -60,7 +60,7 @@ def save_blocks():
                 if s==4:
                     for i in range(-2,3):
                         length=[.65,.93,1.,.93,.65][abs(i)+2]
-                        box(x+i*w/5,h/2,z,w/5,h,d*length,'597891','Far')
+                        box(x+i*w/5,h/2,z,w/5,h,d*length,'597891','Stripe')
                 else:
                     box(x,h/2,z,w,h,d,'608099' if s%2 else '658299','Far')
                 box(x,h,z,w+.85,1.10,d+.85,'cad1cc','Far')
@@ -95,7 +95,8 @@ def bake_street():
                     if (j+k+2*i)%3==0:
                         box((j-2)*.46,.968,(k-2)*.46,.2,.13,.2,['ff9863','ffe59b','ef7156'][i%3])
     # Stop shelter with cantilevered roof, line marker and a timber waiting seat.
-    with place(15,0,40,180,'BusStop'):
+    bx,bz=layout.traffic['bus_stop']['position']
+    with place(bx,0,bz,180,'BusStop'):
         for s in (-1,1): box(3.45*s,1.52,-.63,.16,3.04,.16,STEEL)
         box(0,3,0,7.8,.22,2.15,'285962')
         box(0,2.87,.93,7.75,.085,.12,'ffe4ab','Light')
@@ -104,6 +105,21 @@ def bake_street():
         lettering('新百广场  ·  中山路',0,2.64,1.07,4.7,.39,IVORY,'Rim',px=20)
         for j in range(5):box(0,.48,-.42+j*.14,4.22,.11,.12,'af7346')
         for j in (-1,1):box(j*1.72,.235,-.12,.1,.47,.58,STEEL)
+    with place(name='SouthAvenue'):
+        poles=layout.street['south_lamps']
+        for idx in range(poles['count']):
+            z=poles['start']+idx*poles['spacing']
+            for side in poles['sides']:
+                box(side,3.35,z,.18,6.68,.18,STEEL)
+                box(side,6.72,z,.85,.24,.50,'62798a')
+                box(side,6.57,z,.78,.1,.47,'ffe3a6','Light')
+        hedge=layout.street['south_hedges']
+        for idx in range(hedge['count']):
+            x=hedge['x']
+            z=hedge['start']+idx*hedge['spacing']
+            for k in range(6):
+                box(x,.28,z+k*.72,.66,.56,.695,'847664')
+                box(x,.71,z+k*.72,.72,.43,.71,'728d3a','Leaf')
     base=groups.copy()
     groups.clear()
     blocks=save_blocks()
@@ -157,7 +173,9 @@ def bake_kits():
         for rows in groups.values():items.extend([(*row,0,0) for row in rows])
         groups.clear()
         kits[name,'Kit']=items
-    for i in range(10):life.bike(-25+i*.75,7.1,15,'f4b734' if i%3 else '3bb9b7')
-    for i in range(6):life.bike(-42,-9-i*.72,112,'4dc1cd')
+    bx,_,bz,*_=layout.street['bikes'][0]
+    for i in range(10):life.bike(bx-3.4+i*.75,bz,15,'f4b734' if i%3 else '3bb9b7')
+    bx,_,bz,*_=layout.street['bikes'][1]
+    for i in range(6):life.bike(bx,bz+1.82-i*.72,112,'4dc1cd')
     groups.update(kits)
     save('street_life.glb')

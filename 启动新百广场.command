@@ -10,8 +10,8 @@ if [[ -z "$engine" ]]; then
   echo "请用 Godot 4.5 导入本文件夹内的 project.godot，再按 F5。"
   exit 1
 fi
-# Import when opening a clean checkout or upgrading an earlier preview in place.
-if [[ ! -f .godot/uid_cache.bin ]] || [[ -n "$(find assets -name '*.glb' -newer .godot/uid_cache.bin -print -quit 2>/dev/null)" ]] || [[ -z "$(find .godot/imported -name 'sector_10.glb-*.scn' -print -quit 2>/dev/null)" ]]; then
+# Import newly checked-out or rebuilt city assets before the first game run.
+if [[ ! -f .godot/uid_cache.bin || ! -d .godot/imported ]] || [[ -n "$(find assets -name '*.glb' -newer .godot/uid_cache.bin -print -quit 2>/dev/null)" ]] || [[ -z "$(find .godot/imported -name 'mixc.glb-*.scn' -print -quit 2>/dev/null)" ]]; then
   "$engine" --headless --path "$PWD" --import
 fi
 exec "$engine" --path "$PWD" "$@"

@@ -23,8 +23,8 @@ func _run() -> void:
     for phase in ["day", "dusk", "rain"]:
         plaza._set_hour(phase!="day")
         plaza.weather.wet(phase=="rain",true)
-        for scene in ["plaza", "orbit", "street"]:
-            plaza._view(0)
+        for scene in ["plaza", "orbit", "street", "mixc", "both"]:
+            plaza._view(5 if scene=="mixc" else (7 if scene=="both" else 0))
             if scene == "street":
                 camera.position = Vector3(-41.25,1.68,34.7)
                 camera.look_at(Vector3(-24.8,12,-6))
@@ -35,7 +35,7 @@ func _run() -> void:
             var start := Time.get_ticks_usec()
             var last := start
             for i in range(FRAMES):
-                if scene != "plaza":
+                if scene in ["orbit","street","mixc"]:
                     var phase_angle := TAU * i / FRAMES
                     var f := sin(phase_angle)
                     camera.position = initial.origin + Vector3(4.0*f,0.0,-2.0*f)
@@ -45,9 +45,9 @@ func _run() -> void:
                 frame_ms.append((now-last)*.001)
                 last = now
             frame_ms.sort()
-            print("%s / %-6s  %.1f FPS  median %.1f ms  p95 %.1f ms" % [
+            print("%s / %-6s  %.1f FPS  median %.1f ms  p95 %.1f ms  max %.1f ms" % [
                 phase, scene, FRAMES * 1e6 / (last-start),
-                frame_ms[FRAMES/2], frame_ms[int(FRAMES*.95)]])
-            if "--save-meter" in OS.get_cmdline_user_args() and scene == "plaza":
-                root.get_texture().get_image().save_png(ProjectSettings.globalize_path("res://views/fps_%s.png" % phase))
+                frame_ms[FRAMES/2], frame_ms[int(FRAMES*.95)],frame_ms[FRAMES-1]])
+            if "--save-meter" in OS.get_cmdline_user_args() and scene in ["plaza","mixc"]:
+                root.get_texture().get_image().save_png(ProjectSettings.globalize_path("res://views/fps_%s_%s.png" % [scene,phase]))
     quit()

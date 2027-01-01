@@ -1,20 +1,18 @@
 extends Node3D
 
-const MATERIAL = preload("res://shaders/facade.gdshader")
 const SKY = preload("res://shaders/sky.gdshader")
-const KINDS = ["Solid", "Ceramic", "Glass", "Shop", "Tower", "Diamond", "Letter", "Light", "Rim", "LED", "Road", "Windows", "Leaf", "Far", "SignalEW", "SignalNS", "WalkEW", "WalkNS", "Kit"]
-const VIEWS = [
-    [Vector3(-76,6.4,66), Vector3(-17.5,13.45,-10), 38.5],
-    [Vector3(-36,2.6,28), Vector3(-25,14.1,-5), 62.0],
-    [Vector3(1,3.6,39.4), Vector3(15,15.9,0), 53.0],
-    [Vector3(-88,42,75), Vector3(-15,10,-12), 39.0],
-    [Vector3(-49,11.8,45), Vector3(-14.5,14.7,-8), 49.0],
-]
+const Paints=preload("res://world/materials.gd")
+const KINDS=Paints.KINDS
+var city:=preload("res://world/city_map.gd").new()
+var materials:=Paints.new()
+var VIEWS:Array:
+    get: return city.views
 @onready var cam: Camera3D = $Camera
 var env := Environment.new()
 var sky_material := ShaderMaterial.new()
 var sun := DirectionalLight3D.new()
-var paints := {}
+var paints:Dictionary:
+    get: return materials.cache
 var district := preload("res://scenes/district.gd").new()
 var streets := preload("res://scenes/streets.gd").new()
 var weather := preload("res://scenes/weather.gd").new()
@@ -24,11 +22,14 @@ var night_blend := 0.
 var hour_tick := 0.
 var quality := false
 const DAY_LENGTH := 360.
-const ROAD_SHADER = preload("res://shaders/road.gdshader")
 var evening := false
 var lights: Array[OmniLight3D] = []
 
 func _ready() -> void:
+    var centre:Array=city.transport.center
+    paint("Road").set_shader_parameter("junction",Vector2(centre[0],centre[1]))
+    paint("Road").set_shader_parameter("half_width",city.transport.road_half_width)
+    city.instantiate_sites(self)
     for item in get_children():
         if item is Node3D:
             _paint(item)
@@ -36,13 +37,14 @@ func _ready() -> void:
     _fit_samples()
     _environment()
     _practicals()
-    _view(0)
+    _view(city.start_view)
     district.name="District"
     add_child(district)
-    district.setup(self)
+    district.setup(cam,materials)
+    preload("res://world/collisions.gd").new().setup(self,city,district)
     streets.name="Streets"
     add_child(streets)
-    streets.setup(self,preload("res://data/transport.json").data)
+    streets.setup(district,cam,materials,city.transport)
     weather.name="Weather"
     add_child(weather)
     weather.setup(self)
@@ -67,28 +69,11 @@ func _fit_samples() -> void:
     if window.msaa_3d != samples:
         window.msaa_3d = samples
 
-func paint(key: String) -> ShaderMaterial:
-    if not paints.has(key):
-        var mat := ShaderMaterial.new()
-        mat.shader = ROAD_SHADER if key=="Road" else MATERIAL
-        if key!="Road": mat.set_shader_parameter("kind", maxi(0, KINDS.find(key)))
-        mat.set_shader_parameter("evening",night_blend)
-        paints[key] = mat
-    return paints[key]
+func paint(key:String) -> ShaderMaterial:
+    return materials.get_paint(key)
 
-func _paint(node: Node) -> void:
-    if node is MeshInstance3D:
-        var key: String = node.name.get_slice("__", 1)
-        var section: String = node.name.get_slice("__",0)
-        node.material_override = paint(key)
-        # Camera, glass probe, and wet-pavement reflection have separate masks.
-        node.layers=7
-        if key=="Road" or section=="ZhongshanRoad" or section=="Forecourt": node.layers=1
-        elif key in ["Glass","Shop","Tower"] and section not in ["MetroA","BusStop"]: node.layers=5
-        if key in ["LED","Light","Diamond","Rim","Road","Windows","Far"] or section in ["Haze","Skyline"]:
-            node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    for child in node.get_children():
-        _paint(child)
+func _paint(node:Node) -> void:
+    materials.apply(node)
 
 func _environment() -> void:
     var world := WorldEnvironment.new()
@@ -148,28 +133,17 @@ func _lamp(at: Vector3, color: Color, power: float, radius: float) -> void:
     lights.append(lamp)
 
 func _practicals() -> void:
-    for x in [-24,-9,6,21,36,51]:
-        _lamp(Vector3(x,9.4,12.9),Color("ffcb81"),11.0,17.0)
-    for z in [-39,-27,-15,-3]:
-        _lamp(Vector3(-47,9.4,z),Color("ffca74"),11.0,17.0)
-    for x in [-30,-11,8,27]:
-        _lamp(Vector3(x,9.4,35.7),Color("ffdd9e"),12.0,17.0)
-    for z in [-25,-10,5]:
-        _lamp(Vector3(-71.6,9.4,z),Color("ffe197"),10.0,16.0)
-    for x in [1.5,12.0,20.0,31.0]:
-        _lamp(Vector3(x,3.4,2.1),Color("ffb562"),4.1,8.8)
-    for z in [-30,-40,-52,-64]:
-        _lamp(Vector3(-37.6,3.2,z),Color("ffb562"),3.6,9.5)
-    _lamp(Vector3(-34,3.1,-3.9),Color("ffbe6d"),6.2,10.5)
-    _lamp(Vector3(-29,3.1,.25),Color("ffb456"),6.1,10.5)
-    _lamp(Vector3(-32.8,2.4,6.5),Color("82deff"),2.4,7.8)
-    _lamp(Vector3(-30.3,13,1.7),Color("ff7352"),7.0,13.0)
-    _lamp(Vector3(17,29,3.2),Color("ffb264"),.4,13.0)
-
-    _lamp(Vector3(-54,6.7,38.7),Color("ffc882"),6.,12.)
-    _lamp(Vector3(-68,6.7,38.7),Color("ffbe81"),5.8,11.)
-    _lamp(Vector3(-43.9,6.7,32.1),Color("ffb878"),6.,11.)
-    _lamp(Vector3(15,2.6,39.35),Color("ffcd86"),4.1,7.5)
+    var street:Dictionary=city.config.street
+    for row in preload("res://assets/district.json").data.lamps:
+        var p:=Vector3(row[0],9.4,row[1])
+        if p.distance_to(Vector3(-28,0,10))>80.:continue
+        _lamp(p+Vector3(0,0,2.72).rotated(Vector3.UP,deg_to_rad(row[2])),Color("ffcf88"),11.,17.)
+    for l in street.lights: _lamp(city.point(l),Color(l[3]),l[4],l[5])
+    var stop:Array=city.transport.bus_stop.position
+    _lamp(Vector3(stop[0],2.6,stop[1]-.65),Color("ffcd86"),4.1,7.5)
+    for site in city.sites:
+        for l in site.data.get("lights",[]):
+            _lamp(site.transform*city.point(l),Color(l[3]),l[4],l[5])
 
 func _set_hour(on: bool) -> void:
     day_time=.5 if on else 0.
@@ -179,7 +153,7 @@ func _light(t:float) -> void:
     night_blend=t
     streets.lighting(t,weather.wetness)
     evening=t>.5
-    for mat in paints.values(): mat.set_shader_parameter("evening", t)
+    materials.set_night(t)
     sky_material.set_shader_parameter("evening", t)
     var dusk:=sin(t*PI)
     sun.light_color=Color("fff0d5").lerp(Color("ffbd8b"),t)
@@ -219,12 +193,12 @@ func _view(index: int) -> void:
 
 func _stills(args: PackedStringArray) -> void:
     print("Paint groups ",paints.keys())
-    for still in [["day",0,false],["dusk",0,true],["gate",1,false],["front",2,false],["above",3,false],["evening",4,true],["rain",0,true]]:
-        if "--quick" in args and still[0] not in ["day","dusk"]:
+    for still in [["day",0,false],["dusk",0,true],["gate",1,false],["front",2,false],["above",3,false],["evening",4,true],["rain",0,true],["mixc",5,false],["mixc_dusk",5,true],["mixc_gate",6,false],["both",7,false],["both_dusk",7,true],["mixc_rain",5,true]]:
+        if "--quick" in args and still[0] not in ["day","mixc","mixc_dusk","both"]:
             continue
         _view(still[1])
         _set_hour(still[2])
-        weather.wet(still[0]=="rain",true)
+        weather.wet(still[0].ends_with("rain"),true)
         for f in range(26):
             await RenderingServer.frame_post_draw
         var image := get_viewport().get_texture().get_image()

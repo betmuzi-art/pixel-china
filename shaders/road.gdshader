@@ -3,6 +3,8 @@ render_mode diffuse_lambert;
 uniform sampler2D mirror : source_color, filter_linear, repeat_disable;
 uniform float evening = 0.;
 uniform float rain = 0.;
+uniform vec2 junction;
+uniform float half_width;
 varying vec3 wp;
 float hash(vec2 p) {
     vec3 q = fract(p.xyx * vec3(.1031,.1030,.0973));
@@ -26,7 +28,7 @@ void fragment(){
     float wet=rain*smoothstep(.19,.74,patches*.82+fleck*.18);
     float wheel=0.;
     if(asphalt){
-        float u=abs(wp.x+59.)<13.?wp.x+59.:wp.z-24.;
+        float u=abs(wp.x-junction.x)<half_width?wp.x-junction.x:wp.z-junction.y;
         wheel=1.-smoothstep(.24,.72,abs(abs(mod(u,4.)-2.)-.81));
         base*=.78+.19*chips+.17*fleck+.16*patches-.116*wheel;
         base*=vec3(.82,.89,.97);

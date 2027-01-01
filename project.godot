@@ -2,8 +2,8 @@
 config_version=5
 
 [application]
-config/name="石门 · 新百广场"
-config/version="0.2.0"
+config/name="石门 · 中山西路"
+config/version="0.3.0"
 run/max_fps=60
 run/main_scene="res://scenes/plaza.tscn"
 config/features=PackedStringArray("4.5", "Forward Plus")

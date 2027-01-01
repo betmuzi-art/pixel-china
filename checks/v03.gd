@@ -1,0 +1,99 @@
+extends SceneTree
+const Visits=preload("res://systems/visits.gd")
+var errors:=0
+var game
+var tour
+
+func _initialize():
+    call_deferred("_run")
+
+func check(ok:bool, msg:String):
+    if not ok:
+        errors+=1
+        push_error(msg)
+
+func _key(code:Key,pressed:bool):
+    var ev:=InputEventKey.new()
+    ev.physical_keycode=code
+    ev.keycode=code
+    ev.pressed=pressed
+    Input.parse_input_event(ev)
+    await process_frame
+
+func _tap(code:Key):
+    await _key(code,true)
+    await _key(code,false)
+
+func _run():
+    game=load("res://scenes/plaza.tscn").instantiate()
+    root.add_child(game)
+    tour=game.get_node("Tour")
+    var city=game.city
+    var id:="user://qa-v03-%s.json"%Time.get_ticks_usec()
+    tour.journal=Visits.new(city.config.id,id)
+    var panel=tour.hud.map_panel
+    panel.journal=tour.journal
+    for i in range(24):await physics_frame
+    check(city.sites.size()>=2 and city.views.size()>=8,"Missing landmarks or views")
+    for i in range(city.views.size()):
+        await _tap(KEY_1+i)
+        check(tour.view_index==i and game.cam.position.is_equal_approx(city.views[i][0]),"Missing view %d"%i)
+    check(tour.journal.visited.is_empty(),"Camera selection should not count as arrival")
+    await _tap(KEY_6)
+    await _tap(KEY_M)
+    check(panel.visible and panel.selected==1,"Map did not open at the selected site")
+    await _tap(KEY_N)
+    check(panel.selected==0 and tour.view_index==0,"Route cycling failed")
+    await _tap(KEY_N)
+    await _tap(KEY_F)
+    check(tour.walking and tour.body.position.distance_to(city.sites[1].spawn)<.5,"Local spawn failed")
+    var route:Array=city.config.walk_link.duplicate()
+    var space=game.cam.get_world_3d().direct_space_state
+    for site in city.sites:
+        var tr:Transform3D=site.transform
+        var line:=PhysicsRayQueryParameters3D.create(site.entry+Vector3.UP,tr.origin+Vector3.UP,1)
+        if site.id=="xinbai":line.to=Vector3(-24,1,-11)
+        check(not space.intersect_ray(line).is_empty(),"Missing entrance collision: "+site.id)
+    if DisplayServer.get_name()!="headless":
+        tour.meter.hide()
+        tour.help.hide()
+        for i in range(30):await RenderingServer.frame_post_draw
+        root.get_texture().get_image().save_png(OS.get_environment("TMPDIR").path_join("walkmap-v03.png"))
+    # Exercise the walk and the sidewalk crossings using normal character motion.
+    var can_move:=true
+    route.reverse()
+    for row in route:
+        var goal:=Vector2(row[0],row[1])
+        var frames:=0
+        await _key(KEY_W,true)
+        while frames<620:
+            var p:Vector3=tour.body.position
+            var offset:=goal-Vector2(p.x,p.z)
+            if offset.length()<.32:break
+            tour.yaw=atan2(-offset.x,-offset.y)
+            await physics_frame
+            frames+=1
+        await _key(KEY_W,false)
+        for i in range(10):await physics_frame
+        print("Waypoint ",goal,"   actual ",tour.body.position,"   steps ",frames)
+        if frames>=620:
+            can_move=false
+            break
+    check(can_move,"Walking route is obstructed")
+    check(tour.journal.visited.size()==2,"Did not reach both entrances")
+    var restored=Visits.new(city.config.id,id)
+    check(restored.visited.size()==2 and not restored.record("mixc"),"Visit record did not survive reload")
+    var temp:=FileAccess.open(id,FileAccess.WRITE)
+    temp.store_string("{invalid")
+    temp.close()
+    var broken=Visits.new(city.config.id,id)
+    check(not broken.notice.is_empty() and broken.path.is_empty(),"Invalid progress file was not protected")
+    DirAccess.remove_absolute(id)
+    var clone:Dictionary=city.sites[0].data.duplicate(true)
+    clone.id="integration-test"
+    clone.origin=[200,0,300]
+    clone.yaw=90
+    check(city.add_site(clone) and not city.add_site(clone),"Site registration and duplicate ID")
+    check(city.arrival(city.sites.back().entry)==city.sites.size()-1,"Transformed arrival test")
+    print("V0.3 failures ",errors)
+    quit(errors)

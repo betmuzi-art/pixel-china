@@ -6,6 +6,7 @@ uniform float evening = 0.0;
 uniform float rain = 0.0;
 
 varying vec3 wp;
+varying vec3 local_pos;
 varying vec3 wn;
 varying flat float part;
 varying flat float braking;
@@ -33,12 +34,13 @@ void vertex(){
         float breeze=sin(TIME*1.28+root.x*.43+root.z*.2)+.35*sin(TIME*2.22+root.z*.51);
         VERTEX.xz += vec2(.117,.047)*bend*breeze*(1.+rain*.8);
     }
+    local_pos=VERTEX;
     wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
     wn=normalize(MODEL_NORMAL_MATRIX*NORMAL);
 }
 void fragment(){
     vec3 c=COLOR.rgb;
-    vec2 p=abs(wn.y)>.8?wp.xz:vec2(wp.x+wp.z,wp.y);
+    vec2 p=abs(wn.y)>.8?wp.xz:vec2(abs(wn.x)>abs(wn.z)?wp.z:wp.x,wp.y);
     float footprint=max(fwidth(p.x),fwidth(p.y));
     float fine=1.-smoothstep(.08,.38,footprint);
     float grain=mix(.5,hash(floor(p*5.)),fine);
@@ -88,7 +90,7 @@ void fragment(){
         EMISSION=c*((kind==7?.46:.15)+1.38*night);
     } else if(kind==9){
         // Pixel express on the viaduct. All lettering stays on the original geometry.
-        vec2 pixel=floor(vec2(72.+dot(wp.xz-vec2(-30.85,-5.15),vec2(7.0710678)),250.-wp.y*10.));
+        vec2 pixel=floor(vec2(72.+dot(local_pos.xz-vec2(-30.85,-5.15),vec2(7.0710678)),250.-local_pos.y*10.));
         float x=mod(pixel.x-floor(mod(TIME*18.+107.,267.))+114.+267.,267.);
         float y=pixel.y-125.;
         if(y>=0. && y<13. && x<105.+floor(y*.5)*2.6 && pixel.x>=0. && pixel.x<144.){
@@ -99,15 +101,15 @@ void fragment(){
         EMISSION=c*(.97+.12*night);
         c*=.11;
         SPECULAR=0.;
-    } else if(kind==11 || kind==13){
+    } else if(kind==11 || kind==13 || kind==20){
         vec2 coord=p*vec2(.355,.333);
         float pane=hash(floor(coord));
         float rim=step(.11,fract(coord.x))*step(.17,fract(coord.y));
         float warm=step(.76,pane);
         c*=.77+.18*pane+.20*smoothstep(0.,68.,wp.y);
-        if(kind==13) {
+        if(kind==13 || kind==20) {
             c=mix(c*1.25,c*.69,rim);
-            if(wp.x< -18. && wp.x> -44. && wp.z< -125. && wp.z> -157.){
+            if(kind==20){
                 float band=1.-smoothstep(.18,.23,abs(fract(wp.y/3.+.5)-.5));
                 c=mix(c,vec3(.59,.70,.74),band);
                 rim*=1.-band;
@@ -129,6 +131,15 @@ void fragment(){
         if(channel==phase){
             EMISSION=c*(1.34+1.62*night);
         }else{c=vec3(.025,.043,.052);}
+    } else if(kind==21){
+        float line=hash(vec2(floor(local_pos.y*1.8),floor(local_pos.x*.19)));
+        c*=.91+.1*line+.05*grain;
+        float gold=mix(.2,.77,1.-smoothstep(6.,24.,local_pos.y));
+        EMISSION=vec3(.26,.119,.034)*night*gold;
+        ROUGHNESS=.59;
+    } else if(kind==19){
+        EMISSION=c*(.87+.25*night);
+        c*=.14; SPECULAR=0.;
     } else if(kind==18){
         if(part==2.){
             ROUGHNESS=.20; SPECULAR=.6; METALLIC=.24;

@@ -3,7 +3,8 @@ extends Node3D
 const MANIFEST = preload("res://assets/district.json")
 const RANGE_IN := 185.
 const RANGE_OUT := 205.
-var plaza
+var camera: Camera3D
+var materials
 var meshes := {}
 var batches := {}
 var sectors := []
@@ -15,10 +16,11 @@ var jobs: Array = []
 var in_flight: Dictionary = {}
 var canopy_far := {}
 
-func setup(owner_scene) -> void:
-    plaza = owner_scene
+func setup(lens: Camera3D, library_materials) -> void:
+    camera=lens
+    materials=library_materials
     var data: Dictionary = MANIFEST.data
-    var library: Node = plaza.get_node("StreetLife")
+    var library: Node = get_parent().get_node("StreetLife")
     for node in library.find_children("*","MeshInstance3D",true,false):
         var id: String = node.name.get_slice("__",0)
         if id == "BicycleStand": continue
@@ -27,7 +29,7 @@ func setup(owner_scene) -> void:
         node.free()
     for i in range(data.sectors.size()):
         var def: Array = data.sectors[i]
-        var base = plaza.get_node("Junction").find_child("Sector%02d__Far" % i,true,false)
+        var base = get_parent().get_node("Junction").find_children("Sector%02d__*" % i,"MeshInstance3D",true,false)
         sectors.append({"pos":Vector3(def[0],0,def[1]),"path":"res://assets/"+def[2],
             "detail":null,"base":base})
     trees = data.trees
@@ -50,7 +52,7 @@ func batch(id: String, capacity: int, kind := "Kit", alias := "") -> MultiMesh:
     var node := MultiMeshInstance3D.new()
     node.name = id if alias.is_empty() else alias
     node.multimesh = mm
-    node.material_override = plaza.paint(kind)
+    node.material_override = materials.get_paint(kind)
     node.layers = 7
     if id.begins_with("Distant"): node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     node.extra_cull_margin = 1.
@@ -59,14 +61,14 @@ func batch(id: String, capacity: int, kind := "Kit", alias := "") -> MultiMesh:
     return mm
 
 func _update_range() -> void:
-    last_eye = plaza.cam.position
+    last_eye = camera.position
     jobs.clear()
     for sector in sectors:
         var dist: float = sector.pos.distance_to(last_eye)
         if dist < RANGE_IN and sector != in_flight and sector.detail == null:
             jobs.append(sector)
         if dist > RANGE_OUT and sector.detail != null:
-            sector.base.show()
+            for proxy in sector.base: proxy.show()
             sector.detail.queue_free()
             sector.detail = null
             live_count -= 1
@@ -89,7 +91,7 @@ func _update_range() -> void:
     for key in counts: batches[key].visible_instance_count=counts[key]
 
 func _process(_dt: float) -> void:
-    if last_eye.distance_squared_to(plaza.cam.position)>36.: _update_range()
+    if last_eye.distance_squared_to(camera.position)>36.: _update_range()
     # Request one sector at a time, nearest first. A finished asset is
     # instantiated on the main thread, with the far silhouette still present.
     if not in_flight.is_empty():
@@ -101,9 +103,9 @@ func _process(_dt: float) -> void:
             var scene := ResourceLoader.load_threaded_get(sector.path) as PackedScene
             if sector.pos.distance_to(last_eye)<=RANGE_OUT:
                 sector.detail=scene.instantiate()
-                plaza._paint(sector.detail)
+                materials.apply(sector.detail)
                 add_child(sector.detail)
-                sector.base.hide()
+                for proxy in sector.base: proxy.hide()
                 live_count+=1
         else:
             push_warning("Using distant model for "+sector.path)

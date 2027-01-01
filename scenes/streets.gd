@@ -29,11 +29,11 @@ var LENGTH: float:
 var STOP: float:
     get: return model.stop
 
-func setup(host,config:Dictionary) -> void:
-    district=host.district
-    camera=host.cam
+func setup(instances,lens:Camera3D,materials,config:Dictionary) -> void:
+    district=instances
+    camera=lens
     model=TrafficModel.new(config)
-    for kind in ["SignalEW","SignalNS","WalkEW","WalkNS"]: paints[kind]=host.paint(kind)
+    for kind in ["SignalEW","SignalNS","WalkEW","WalkNS"]: paints[kind]=materials.get_paint(kind)
     for id in ["Sedan","Van","Taxi","Bus","Walker","Courier","Shopper"]:
         district.batch(id,maxi(model.car_count,walkers.size()))
         counters[id]=0
