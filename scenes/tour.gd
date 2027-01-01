@@ -38,6 +38,9 @@ func setup(scene:Node3D,lens:Camera3D) -> void:
     motor.setup(scene,plaza.city,lens,plaza.streets.avatar)
     add_child(hud)
     hud.setup(plaza.city,journal)
+    hud.map_panel.traffic=plaza.streets.model
+    hud.map_panel.destination_chosen.connect(_choose_destination)
+    hud.map_panel.climate=func(): return plaza.night_blend
     bookmark(plaza.city.start_view)
     hud.hint(false)
     if not journal.notice.is_empty(): hud.notify(journal.notice)
@@ -84,16 +87,23 @@ func enter_street() -> void:
     hud.hint(true)
 
 func _next_destination() -> void:
-    hud.map_panel.selected=(hud.map_panel.selected+1)%plaza.city.sites.size()
-    hud.map_panel.show()
-    if not walking: bookmark(plaza.city.sites[hud.map_panel.selected].first_view)
-    else: hud.notify("目的地 · "+plaza.city.sites[hud.map_panel.selected].name)
+    _choose_destination((hud.map_panel.selected+1)%plaza.city.sites.size())
+
+func _choose_destination(index:int) -> void:
+    hud.map_panel.selected=index
+    if not walking: bookmark(plaza.city.sites[index].first_view)
+    else: hud.notify("目的地 · "+plaza.city.sites[index].name)
 
 func _notification(what: int) -> void:
     if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
         dragging = false
         if walking:
             Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _input(event:InputEvent) -> void:
+    # Dragging into the map should never leave the orbit control latched.
+    if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and not event.pressed:
+        dragging=false
 
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventKey and event.pressed and not event.echo:
@@ -126,14 +136,15 @@ func _unhandled_input(event: InputEvent) -> void:
             sensitivity=clampf(sensitivity+(.1 if key in [KEY_BRACKETRIGHT,KEY_EQUAL] else -.1),.25,2.5)
             hud.notify("鼠标灵敏度  %d%%"%roundi(sensitivity*100.))
         elif key==KEY_P: hud.toggle_meter()
-        elif key==KEY_M: hud.map_panel.visible=not hud.map_panel.visible
+        elif key==KEY_M: hud.map_panel.toggle()
         elif key==KEY_N: _next_destination()
         elif key==KEY_H: hud.toggle_help(walking)
         elif key==KEY_F or key==KEY_TAB:
             if walking: bookmark(view_index)
             else: enter_street()
         elif key==KEY_ESCAPE:
-            if walking: bookmark(view_index)
+            if hud.map_panel.expanded: hud.map_panel.toggle()
+            elif walking: bookmark(view_index)
             else: bookmark(0)
         elif key==KEY_SPACE and walking and body.is_on_floor():
             body.velocity.y=5.1

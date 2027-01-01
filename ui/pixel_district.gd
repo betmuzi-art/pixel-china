@@ -1,0 +1,340 @@
+extends RefCounted
+## One source pixel per metre. Draw equivalent day and dusk atlases once.
+## +X points east, +Z south. The in-game junction is the geographic anchor.
+const OFFSET:=Vector2i(214,188)
+const EXTENT:=Vector2i(420,400)
+const DISTRICT=preload("res://assets/district.json")
+var page:Image
+var color:Dictionary
+var night:bool
+var transport:Dictionary
+var street:Dictionary
+var rng:=RandomNumberGenerator.new()
+const DAY={
+    "grass":"8bc374","lawn":"a6d780","light":"c3e38a","deep":"509f65","edge":"366c5b",
+    "path":"e7d8b8","rim":"fff1c8","seam":"c6c4a9","shade":"b1af99",
+    "road":"586e85","asphalt":"647b94","paint":"e8eee1","lane":"afc1c3","mid":"efbe6a",
+    "ink":"34485a","blue":"5985a0","glass":"77b8cc","shine":"d1eff0","pearl":"fff1ca",
+    "roof":"e5d7ba","brick":"d87f62","coral":"ff9970","red":"a94145","navy":"355269",
+    "ochre":"c79059","sand":"f5be74","orange":"f38b41","warm":"fff3bf","leaf":"66ad53",
+    "shadow":"617e70","trunk":"794f3b","roofside":"a49386","slate":"748c9a","window":"c0e1df"
+}
+const DUSK={
+    "grass":"33776d","lawn":"4a9081","light":"75b68b","deep":"26565c","edge":"193947",
+    "path":"847d88","rim":"b5a1a1","seam":"66677c","shade":"57576f",
+    "road":"314461","asphalt":"3c516c","paint":"a6bace","lane":"667e9c","mid":"ce9757",
+    "ink":"182e48","blue":"305281","glass":"4982ae","shine":"a5cfe3","pearl":"dec9b6",
+    "roof":"a7939d","brick":"b35054","coral":"f38a67","red":"912d54","navy":"1b3450",
+    "ochre":"aa6953","sand":"f0a865","orange":"ff9257","warm":"ffdf87","leaf":"38836a",
+    "shadow":"253750","trunk":"433749","roofside":"605974","slate":"3d5677","window":"ffc579"
+}
+
+func bake(city,evening:bool) -> ImageTexture:
+    night=evening
+    rng.seed=139
+    color={}
+    var palette:=DUSK if evening else DAY
+    for key in palette:color[key]=Color(palette[key])
+    page=Image.create(EXTENT.x,EXTENT.y,false,Image.FORMAT_RGBA8)
+    page.fill(color.path)
+    transport=city.transport
+    street=city.config.street
+    _neighbourhood()
+    _avenues()
+    for site in city.sites:
+        _mall(site)
+    _plantings()
+    _furniture()
+    var result:=ImageTexture.create_from_image(page)
+    page=null
+    return result
+
+func _r(x:int,z:int,w:int,h:int,key:String):
+    var region:=Rect2i(x+OFFSET.x,z+OFFSET.y,w,h).intersection(Rect2i(Vector2i.ZERO,EXTENT))
+    if region.has_area():page.fill_rect(region,color[key])
+
+func _pixel(x:int,z:int,key:String):
+    var p:=Vector2i(x,z)+OFFSET
+    if p.x>=0 and p.x<EXTENT.x and p.y>=0 and p.y<EXTENT.y:page.set_pixelv(p,color[key])
+
+func _block(x:int,y:int,w:int,h:int,wall:String,roof:String,lip:String):
+    # Flat roof, stone coping, south-facing wall and cast shadow.
+    _r(x+2,y+3,w,h,"shade")
+    _r(x,y,w,h,"ink")
+    _r(x+1,y+1,w-2,h-2,wall)
+    _r(x+1,y+1,w-2,h-5,roof)
+    _r(x+1,y+1,w-2,1,lip)
+    _r(x+1,y+1,1,h-5,lip)
+    _r(x+1,y+h-5,w-2,1,"ink")
+    for i in range(x+2,x+w-2,3):
+        _r(i,y+h-4,1,2,"window" if night and i%4 or not night else "glass")
+    if w>12 and h>11:
+        _r(x+3,y+3,5,3,wall)
+        _r(x+3,y+3,4,2,lip)
+        _r(x+w-6,y+4,3,2,wall)
+
+func _neighbourhood():
+    # Muted background lots frame the playable streets, with no destination pins.
+    for z in range(-165,194,8):
+        for x in range(-200,198,8):
+            _r(x,z,7,7,"path")
+            if rng.randi_range(0,4)==0:_pixel(x+2,z+1,"seam")
+    for z in range(-160,189,36):
+        for x in range(-197,197,41):
+            if x>-83 and x<46 and z>-96 and z<118: continue
+            _r(x,z,38,33,"seam")
+            _r(x+1,z+1,36,31,"lawn")
+            _block(x+3,z+3,17,16,"blue","slate","glass")
+            _block(x+22,z+3,12,18,"roofside","roof","pearl")
+            _block(x+3,z+21,25,9,"ochre","sand","pearl")
+    for z in range(-112,152,44):
+        _r(-139,z,54,42,"grass")
+        _r(-139,z,54,2,"rim")
+        _r(-139,z+24,55,3,"path")
+        _r(-106,z,3,44,"path")
+        _block(-135,z+4,26,18,"slate","roof","pearl")
+        _block(-101,z+5,14,16,"brick","coral","sand")
+        _block(-120,z+29,21,11,"blue","glass","shine")
+    # Small planted squares at the western corners.
+    for z in [-24,40]:
+        _r(-118,z,36,31,"seam")
+        _r(-117,z+1,34,29,"grass")
+        _r(-116,z+2,32,27,"lawn")
+        _r(-112,z+1,3,29,"path")
+        _r(-117,z+19,35,3,"path")
+        _r(-97,z+2,3,27,"path")
+        _r(-115,z+3,29,2,"light")
+        _r(-111,z+8,7,8,"deep")
+        _r(-110,z+9,5,6,"glass")
+        _r(-109,z+10,3,1,"shine")
+        _block(-105,z+4,17,13,"slate","roof","pearl")
+        for k in range(7): _pixel(-115+k*4,z+26,"warm")
+    # A row of warm shopfronts on the western side gives the avenue a silhouette.
+    for z in [-75,-57,-39,-21,-4,44,61,78,95,112]:
+        _block(-111,z,21,13,"brick" if z%2 else "blue","coral" if z%2 else "slate","pearl")
+        _r(-108,z+11,15,2,"red" if z%2 else "blue")
+        for a in range(5):_r(-108+3*a,z+11,1,2,"pearl")
+        _r(-91,z+3,2,8,"roofside")
+    for z in range(-126,162,8):
+        _tree(-118,z,2)
+        _tree(-87,z,3 if z%3==0 else 2)
+    for x in range(48,180,28):
+        for z in [-72,-26,50,87,123]:
+            _block(x,z,24,27,"blue","slate","glass")
+            _r(x-1,z+29,25,4,"grass")
+    for x in range(-182,171,7):
+        _tree(x,114,3)
+        _tree(x,-91,2)
+
+func _avenues():
+    var cx:=roundi(transport.center[0])
+    var cz:=roundi(transport.center[1])
+    var w:=roundi(transport.road_half_width)
+    # Continuous stepped curbs and a clear, unmarked box at the junction.
+    for band in [[7,"seam"],[6,"path"],[3,"rim"],[2,"shade"],[1,"ink"],[0,"road"]]:
+        var s:int=w+band[0]
+        _r(cx-s,-180,2*s,380,band[1])
+        _r(-210,cz-s,408,2*s,band[1])
+    for side in [-1,1]:
+        for t in range(20,243):
+            var a:int=cx+side*t
+            var b:int=cz+side*t
+            for lane in [-10,-6,-2,2,6,10]:
+                _pixel(a,cz+lane,"asphalt")
+                _pixel(cx+lane,b,"asphalt")
+            if t%7<3:
+                for lane in [-8,-4,4,8]:
+                    _pixel(a,cz+lane,"lane")
+                    _pixel(cx+lane,b,"lane")
+            if t>20:
+                _pixel(a,cz,"mid")
+                _pixel(cx,b,"mid")
+        _r(cx-w+1,cz+side*20,2*w-2,1,"lane")
+        _r(cx+side*20,cz-w+1,1,2*w-2,"lane")
+    for row in transport.crossings:
+        var v:bool=row[5]==1
+        for j in range(-w+1,w-1,3):
+            if v: _r(roundi(row[0])-2,cz+j,4,2,"paint")
+            else: _r(cx+j,roundi(row[1])-2,2,4,"paint")
+    for x in range(-183,166,6):
+        for y in [cz-w-5,cz+w+4]:
+            _r(x,y,3,1,"seam")
+    for z in range(-152,175,6):
+        for x in [cx-w-5,cx+w+4]:_r(x,z,1,3,"seam")
+
+func _mall(site:Dictionary):
+    # Draw the profile from the same local dimensions as the walk collider.
+    var corners:=PackedVector2Array()
+    var data:Dictionary=site.data
+    if data.has("quarter_circle"):
+        var a:Dictionary=data.quarter_circle
+        var start:float=a.x-a.radius
+        corners.append_array([Vector2(start,-70),Vector2(36,-70),Vector2(36,0),Vector2(a.x,0)])
+        for k in range(1,13):
+            var rad:=k*PI/24.
+            corners.append(Vector2(a.x-sin(rad)*a.radius,a.z+cos(rad)*a.radius))
+    elif data.has("profile"):
+        var q:Dictionary=data.profile
+        corners.append(Vector2(q.start,-q.back))
+        for x in range(int(q.start),int(q.end)+1,2):
+            var depth:float=q.curve*x*x+q.flare*maxf(0.,absf(x)-q.flare_start)
+            corners.append(Vector2(x,-depth))
+        corners.append(Vector2(q.end,-q.back))
+    else:
+        for b in data.get("boxes",[]):
+            var local:Vector3=site.transform*Vector3(b[0],0,b[2])
+            _block(roundi(local.x-b[3]/2),roundi(local.z-b[5]/2),roundi(b[3]),roundi(b[5]),"blue","slate","glass")
+        return
+    var poly:=PackedVector2Array()
+    for v in corners:
+        var a:Vector3=site.transform*Vector3(v.x,0,v.y)
+        poly.append(Vector2(a.x,a.z))
+    var north:bool=site.entry.z<transport.center[1]
+    _fill(poly,Vector2i(3,4),"shade")
+    _fill(poly,Vector2i.ZERO,"ink")
+    _fill(poly,Vector2i(0,-1),"blue" if north else "ochre")
+    _fill(poly,Vector2i(0,-3),"glass" if north else "sand")
+    _fill(poly,Vector2i(0,-5),"ink")
+    _fill(poly,Vector2i(0,-6),"pearl")
+    _fill(poly,Vector2i(0,-7),"roof" if north else "sand")
+    var x:=roundi(site.entry.x)
+    var z:=roundi(site.entry.z)
+    if north:
+        _block(x+7,z-44,43,29,"blue","glass","shine")
+        _block(x+13,z-38,31,14,"blue","slate","shine")
+        for i in range(7):
+            _r(x+15+i*4,z-36,2,7,"glass")
+            _r(x+15+i*4,z-36,2,1,"shine")
+        for i in range(6):
+            _r(x+9+i*7,z-12,3,1,"roofside")
+        _r(x+5,z-8,39,2,"red")
+        _r(x+5,z-8,39,1,"coral")
+        _r(x+12,z-6,12,4,"blue")
+        for i in range(3):_r(x+13+i*4,z-6,2,3,"shine")
+        _block(x+47,z-50,13,19,"blue","roof","pearl")
+        _block(x+47,z-29,13,13,"blue","roof","pearl")
+        _r(x+63,z-54,2,46,"seam")
+        _r(x+4,z-65,1,38,"pearl")
+        for k in range(7): _pixel(x+3,z-65+k*5,"roofside")
+        _r(x+53,z-61,7,4,"shade")
+        _r(x+54,z-60,5,2,"pearl")
+        _block(x+8,z-60,38,11,"slate","roof","pearl")
+        # A staggered diamond curtain and a tiny sunset screen on the corner.
+        _r(x+4,z-18,44,10,"pearl")
+        for j in range(3):
+            for i in range(10):
+                var u:=x+8+j%2*2+i*4
+                _r(u,z-16+3*j,1,2,"blue")
+                _pixel(u+1,z-16+3*j,"glass")
+        _r(x+4,z-9,44,1,"navy")
+        _r(x+8,z-8,9,6,"blue")
+        for k in range(4): _r(x+8+k*2,z-8,1,5,"shine")
+        _r(x+2,z-21,12,15,"ink")
+        _r(x+3,z-20,10,13,"brick")
+        _r(x+3,z-17,10,9,"coral")
+        _r(x+7,z-16,5,4,"warm")
+        _r(x+8,z-17,3,6,"warm")
+        for n in range(10):
+            var h:=2+absi(4-n)/2
+            _r(x+3+n,z-8-h,1,h,"navy")
+        _r(x+3,z-10,8,1,"shine")
+        for k in range(3):
+            _r(x+30+k*5,z-23,4,3,"red")
+            _r(x+30+k*5,z-23,4,1,"coral")
+    else:
+        # Compact blue-glass crowns over the fan-shaped bronze podium.
+        _r(x+2,z+1,52,26,"ochre")
+        _r(x+2,z,52,24,"pearl")
+        _r(x+1,z+2,54,20,"roof")
+        for p in [[0,7,14,22],[16,2,15,25],[33,5,15,21]]:
+            var u:int=x+p[0]
+            var v:int=z+p[1]
+            _r(u+2,v+3,p[2],p[3],"ochre")
+            _r(u,v,p[2],p[3],"ink")
+            _r(u+1,v+1,p[2]-2,p[3]-2,"blue")
+            _r(u+1,v+1,p[2]-2,3,"shine")
+            _r(u+2,v+2,p[2]-5,1,"slate")
+            _r(u+2,v+5,2,p[3]-6,"glass")
+            _r(u+p[2]-3,v+4,2,p[3]-5,"navy")
+            for k in range(5):
+                var b:=v+5+k*3
+                _r(u+1,b,p[2]-4,1,"glass")
+                _r(u+2,b,2,1,"shine")
+                if night:_r(u+4+k%2*4,b,3,1,"warm")
+            _r(u+2,v+p[3]-3,p[2]-5,2,"slate")
+        _r(x+3,z-4,37,3,"navy")
+        _r(x+4,z-4,35,1,"warm")
+        for k in range(4):_r(x+22+k*4,z-7,3,5,["brick","deep","orange","blue"][k])
+        _r(x+6,z-2,10,5,"blue")
+        for k in range(5):_r(x+6+2*k,z-2,1,4,"shine")
+        _r(x+5,z+2,12,1,"red")
+        _r(x+2,z-11,10,7,"navy")
+        _r(x+3,z-10,8,5,"blue")
+        _r(x+7,z-9,3,3,"warm")
+        _r(x+3,z-6,6,1,"shine")
+        for i in range(4):
+            _r(x+55,z+5+i*4,9,2,"ochre")
+            _r(x+55,z+4+i*4,9,1,"pearl")
+        for i in range(3):
+            _block(x+2+i*18,z+34,15,11,"roofside","roof","pearl")
+        _r(x+1,z+31,52,1,"ochre")
+        _r(x-5,z+15,1,23,"pearl")
+        for i in range(7):_pixel(x-7,z+17+3*i,"ochre")
+
+func _fill(poly:PackedVector2Array,delta:Vector2i,key:String):
+    var bounds:=Rect2(poly[0],Vector2.ZERO)
+    for p in poly:bounds=bounds.expand(p)
+    for j in range(floori(bounds.position.y),ceili(bounds.end.y)):
+        var cuts: Array[float]=[]
+        var y:=j+.5
+        for n in range(poly.size()):
+            var a:=poly[n]
+            var b:=poly[(n+1)%poly.size()]
+            if (a.y>y)!=(b.y>y):cuts.append(a.x+(y-a.y)*(b.x-a.x)/(b.y-a.y))
+        cuts.sort()
+        for n in range(0,cuts.size()-1,2):
+            _r(roundi(cuts[n])+delta.x,j+delta.y,roundi(cuts[n+1])-roundi(cuts[n]),1,key)
+
+func _tree(x:int,y:int,r:int):
+    _r(x-r+2,y-1,r*2,3,"shadow")
+    _r(x,y,1,r+2,"trunk")
+    for j in range(-r,r+1):
+        var k:=r if absi(j)<r else r-1
+        _r(x-k,y+j,k*2+1,1,"edge")
+        if j<r and k>0:_r(x-k+1,y+j,k*2-1,1,"leaf" if j<=0 else "deep")
+    _r(x-r+1,y-1,r,1,"lawn")
+    _pixel(x-1,y-r+1,"light")
+    if r>2:_pixel(x+1,y+1,"leaf")
+
+func _plantings():
+    for t in DISTRICT.data.trees:
+        var x:=roundi(t[0])
+        var y:=roundi(t[1])
+        var r:=clampi(roundi(t[2]*2.2),2,3)
+        _tree(x,y,r)
+    var hedge:Dictionary=street.south_hedges
+    for i in range(int(hedge.count)):
+        var z:=roundi(hedge.start+i*hedge.spacing)
+        _r(roundi(hedge.x),z,2,5,"deep")
+        _r(roundi(hedge.x),z,1,4,"lawn")
+    for x in range(1,8):
+        _tree(-103+x*3,74,2)
+
+func _furniture():
+    for bench in street.benches:
+        _r(roundi(bench[0])-1,roundi(bench[1]),3 if bench[2]==0 else 1,3 if bench[2]!=0 else 1,"trunk")
+    for item in [street.subway,transport.bus_stop.position]:
+        var x:=roundi(item[0])
+        var z:=roundi(item[1])
+        _r(x-4,z-2,9,5,"navy")
+        _r(x-3,z-2,7,3,"glass")
+        _r(x-2,z-2,5,1,"shine")
+    for post in street.poles:
+        _r(roundi(post[0]),roundi(post[1])-1,1,2,"ink")
+        _pixel(roundi(post[0]),roundi(post[1])-1,"warm")
+    for i in range(0,120,12):
+        _r(-39,52+i,4,7,"grass")
+        _tree(-37,55+i,2)
+    for b in [[-20,51],[-11,48],[-3,47],[22,45],[-25,8],[-18,8],[-7,8]]:
+        _r(b[0],b[1],5,1,"edge")
+        for j in [0,2,4]:_pixel(b[0]+j,b[1],"coral" if j==2 else "light")
