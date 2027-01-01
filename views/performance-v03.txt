@@ -1,0 +1,112 @@
+石门 · V0.3 运行记录
+
+测试平台为 Apple M4、16 GB 内存、Metal Forward+、Godot 4.5。
+默认 2560 × 1440，均衡模式 2× MSAA，渲染比例 1.0，帧率上限 60。
+每项先预热 45 帧，再按实际经过时间统计 180 帧。帧率为分段平均，p95 是第 95 百分位帧耗时。
+plaza 为新百广场，orbit 为转镜，street 为街面移动视角，mixc 为万象城转镜，both 为两座商场同框。
+不包含首次导入和场景切换。短时跑分不能保证每时每刻锁定 60 帧。
+
+最终完整复测
+
+
+Godot Engine v4.5.stable.official.876b29033 - https://godotengine.org
+Metal 3.2 - Forward+ - Using Device #0: Apple - Apple M4 (Apple9)
+
+Window (2560, 1440)  3D scale 1.0  MSAA 2x
+day / plaza   60.0 FPS  median 16.6 ms  p95 17.9 ms  max 18.4 ms
+day / orbit   60.0 FPS  median 16.6 ms  p95 18.1 ms  max 23.4 ms
+day / street  60.0 FPS  median 16.7 ms  p95 17.8 ms  max 18.8 ms
+day / mixc    60.0 FPS  median 16.7 ms  p95 17.8 ms  max 18.5 ms
+day / both    60.0 FPS  median 16.7 ms  p95 17.8 ms  max 18.4 ms
+dusk / plaza   60.0 FPS  median 16.6 ms  p95 17.5 ms  max 19.3 ms
+dusk / orbit   60.0 FPS  median 16.7 ms  p95 17.5 ms  max 18.4 ms
+dusk / street  60.0 FPS  median 16.6 ms  p95 17.9 ms  max 18.3 ms
+dusk / mixc    60.0 FPS  median 16.7 ms  p95 17.7 ms  max 18.3 ms
+dusk / both    60.0 FPS  median 16.6 ms  p95 17.9 ms  max 18.4 ms
+rain / plaza   60.0 FPS  median 16.7 ms  p95 17.4 ms  max 20.1 ms
+rain / orbit   60.0 FPS  median 16.7 ms  p95 17.2 ms  max 17.9 ms
+rain / street  60.0 FPS  median 16.7 ms  p95 17.3 ms  max 17.8 ms
+rain / mixc    60.0 FPS  median 16.7 ms  p95 17.9 ms  max 18.7 ms
+rain / both    60.0 FPS  median 16.6 ms  p95 18.8 ms  max 20.1 ms
+
+相同场景的上一次完整测试。傍晚街面平均 48.9 帧，复测未重现，未确定唯一原因。
+Godot Engine v4.5.stable.official.876b29033 - https://godotengine.org
+Metal 3.2 - Forward+ - Using Device #0: Apple - Apple M4 (Apple9)
+
+Window (2560, 1440)  3D scale 1.0  MSAA 2x
+day / plaza   60.0 FPS  median 16.6 ms  p95 17.8 ms
+day / orbit   59.8 FPS  median 16.7 ms  p95 18.3 ms
+day / street  60.0 FPS  median 16.7 ms  p95 17.5 ms
+day / mixc    60.0 FPS  median 16.7 ms  p95 17.9 ms
+day / both    60.0 FPS  median 16.6 ms  p95 17.9 ms
+dusk / plaza   60.0 FPS  median 16.7 ms  p95 18.1 ms
+dusk / orbit   60.0 FPS  median 16.7 ms  p95 17.4 ms
+dusk / street  48.9 FPS  median 16.7 ms  p95 20.2 ms
+dusk / mixc    60.0 FPS  median 16.7 ms  p95 17.8 ms
+dusk / both    60.0 FPS  median 16.7 ms  p95 18.0 ms
+rain / plaza   60.0 FPS  median 16.7 ms  p95 17.9 ms
+rain / orbit   60.0 FPS  median 16.7 ms  p95 17.3 ms
+rain / street  60.0 FPS  median 16.7 ms  p95 17.1 ms
+rain / mixc    60.0 FPS  median 16.6 ms  p95 17.8 ms
+rain / both    60.0 FPS  median 16.7 ms  p95 17.2 ms
+
+模拟测试。每组 110 秒，障碍停留 36 秒。检查路口占用、车距、解除阻挡后的双向通行和 26 个车辆碰撞体分配。
+Godot Engine v4.5.stable.official.876b29033 - https://godotengine.org
+
+Block (0.0, -500.0, 0.0) at 0.0 s, conflicts=0, min gap=1.65, clearance held=false, moving samples after release=[1980, 1294]
+Block (-55.0, 0.05, 26.0) at 0.0 s, conflicts=0, min gap=1.65, clearance held=true, moving samples after release=[1270, 2460]
+Block (-42.0, 0.05, 26.0) at 0.0 s, conflicts=0, min gap=1.65, clearance held=true, moving samples after release=[1229, 2460]
+Block (-61.0, 0.05, 31.0) at 26.0 s, conflicts=0, min gap=1.65, clearance held=true, moving samples after release=[1229, 1309]
+26-car collision assignment and reuse. Failures 0
+
+沿用 V0.2 审查时的 36 秒复现脚本。旧版两组阻挡场景各出现 96 帧重叠。
+Godot Engine v4.5.stable.official.876b29033 - https://godotengine.org
+
+normal position=(-42.0, 0.05, 26.0) actors=73 car lanes=12
+player final (-42.0, 0.05, 26.0)
+max vehicles within 20m 15 capacity 20 overlapping frames 0
+
+车道中间停留
+Godot Engine v4.5.stable.official.876b29033 - https://godotengine.org
+
+standing_in_lane position=(-55.0, 0.05, 26.0) actors=73 car lanes=12
+player final (-55.0, 0.046111, 26.0)
+max vehicles within 20m 6 capacity 20 overlapping frames 0
+
+斑马线停留
+Godot Engine v4.5.stable.official.876b29033 - https://godotengine.org
+
+on_crosswalk position=(-42.0, 0.05, 26.0) actors=73 car lanes=12
+player final (-42.0, 0.042119, 26.0)
+max vehicles within 20m 7 capacity 20 overlapping frames 0
+
+从万象城到新百广场的角色步行和到访记录回读
+Godot Engine v4.5.stable.official.876b29033 - https://godotengine.org
+
+Waypoint (-22.83, 61.17)   actual (-22.87348, 0.04584, 61.12652)   steps 176
+Waypoint (-29.0, 53.0)   actual (-28.92573, 0.045839, 53.0573)   steps 136
+Waypoint (-38.5, 44.0)   actual (-38.46592, 0.045842, 44.03905)   steps 177
+Waypoint (-41.1, 39.0)   actual (-41.03711, 0.041485, 39.02279)   steps 76
+Waypoint (-41.1, 9.0)   actual (-41.09957, 0.045841, 8.985538)   steps 405
+Waypoint (-38.7, 8.4)   actual (-38.71193, 0.045842, 8.444829)   steps 33
+Waypoint (-38.7, 1.5)   actual (-38.70033, 0.045841, 1.473163)   steps 94
+Waypoint (-32.2, -2.9)   actual (-32.22039, 0.04584, -2.846349)   steps 105
+V0.3 failures 0
+
+原版功能与区块回归
+Godot Engine v4.5.stable.official.876b29033 - https://godotengine.org
+
+Blocks loaded 7 -> 0 -> 7. 348 primitive shapes.
+Traffic sweep, 170 s. Minimum lane gap 1.65 m. Bus stop true
+Curb, max vertical step 0.016 m
+V0.2 checks: 0 failures
+
+干净副本导入及按源文件重建检查
+res://checks/verify.gd OK Tour check: 0 failures. 22 materials, 44 practical lights.
+res://checks/v02.gd OK V0.2 checks: 0 failures
+res://checks/traffic.gd OK 26-car collision assignment and reuse. Failures 0
+res://checks/v03.gd OK V0.3 failures 0
+checks/test_surfaces.py OK OK
+checks/test_city.py OK OK
+tools/build.py OK mixc.glb 6478 blocks 34 meshes 70730 triangles 5802 KiB
+Checked 16 generated files. Changed: []
