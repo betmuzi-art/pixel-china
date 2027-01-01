@@ -1,0 +1,17 @@
+{
+  "id":"zhongshan_zhonghua",
+  "center":[-59,24], "road_half_width":13, "stop_distance":20.8,
+  "loop_length":336, "vehicles_per_lane":7, "min_gap":1.65,
+  "signal":{"green":18,"amber":2.5,"clearance":5.5,"offset":5},
+  "approaches":[
+    {"road":"中山西路","axis":0,"direction":1,"centers":[2,6,10],"speeds":[10.6,9.62,8.64]},
+    {"road":"中山西路","axis":0,"direction":-1,"centers":[2,6,10],"speeds":[10.6,9.62,8.64]},
+    {"road":"中华大街","axis":1,"direction":1,"centers":[2,6,10],"speeds":[10.6,9.62,8.64]},
+    {"road":"中华大街","axis":1,"direction":-1,"centers":[2,6,10],"speeds":[10.6,9.62,8.64]}
+  ],
+  "bus_stop":{"id":"xinbai_south","position":[15,40],"axis":0,"direction":1,"seconds":4,"queue":4},
+  "crossings":[[-42,38.7,-42,9.25,5,1],[-76,38.7,-76,9.25,3,1],[-73.7,41.1,-44.3,41.1,4,0],[-73.7,6.85,-44.3,6.85,4,0]],
+  "sidewalks":[[-27,2.55,34,2.55,8],[-26,8.65,38,8.65,7],[-39,-37,-39,1,5],[-43.55,-41,-43.55,4,5],[-34,0.1,-25,1.1,3],[-33,39,6,39,5],[20,39,43,39,4],[-75.7,-43,-75.7,6,4],[-35,46,14,46,6],[-41,48,-41,88,6]],
+  "coats":["f1eee3","98bfc9","d14930","f9f3e6","2b445d","459f99","f0d89c","3a587b"],
+  "shirts":["db5036","fac15d","207b80","396c9c","edd3a6","983f60","f0e9dd","708d4f"]
+}

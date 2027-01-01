@@ -42,7 +42,7 @@ func _ready() -> void:
     district.setup(self)
     streets.name="Streets"
     add_child(streets)
-    streets.setup(self)
+    streets.setup(self,preload("res://data/transport.json").data)
     weather.name="Weather"
     add_child(weather)
     weather.setup(self)
@@ -57,6 +57,7 @@ func _ready() -> void:
         tour.name = "Tour"
         add_child(tour)
         tour.setup(self,cam)
+        streets.observer=tour.observer_position
 
 func _fit_samples() -> void:
     # Keep full pixel resolution; reserve some bandwidth for moving cars and rain.
@@ -176,6 +177,7 @@ func _set_hour(on: bool) -> void:
 
 func _light(t:float) -> void:
     night_blend=t
+    streets.lighting(t,weather.wetness)
     evening=t>.5
     for mat in paints.values(): mat.set_shader_parameter("evening", t)
     sky_material.set_shader_parameter("evening", t)

@@ -1,0 +1,196 @@
+extends RefCounted
+## Simulation only. No scene tree, render resources or camera dependencies.
+## q is signed travel along one straight-through lane, measured from the junction.
+var center: Vector3
+var length: float
+var green: float
+var amber: float
+var half_cycle: float
+var stop: float
+var min_gap: float
+var road_half_width: float
+var station: Dictionary
+var clock: float
+var lanes := []
+var walkers := []
+var car_count := 0
+var shirts: Array
+var waiting_for_clearance := false
+var stop_q: float
+
+func _init(config: Dictionary) -> void:
+    center=Vector3(config.center[0],0,config.center[1])
+    length=config.loop_length
+    green=config.signal.green
+    amber=config.signal.amber
+    half_cycle=green+amber+float(config.signal.clearance)
+    clock=config.signal.offset
+    stop=-config.stop_distance
+    road_half_width=config.road_half_width
+    min_gap=config.min_gap
+    shirts=config.shirts
+    station=config.bus_stop
+    var coord:float=station.position[int(station.axis)]
+    stop_q=(coord-(center.x if station.axis==0 else center.z))*station.direction
+    var quantity:=int(config.vehicles_per_lane)
+    for approach in config.approaches:
+        var axis:=int(approach.axis)
+        var direction:=float(approach.direction)
+        for index in range(approach.centers.size()):
+            var bearing:float=(PI*.5 if axis==0 else 0.)+(PI if direction<0. else 0.)
+            var lane:={"axis":axis,"dir":direction,"offset":float(approach.centers[index])*direction,
+                "speed":float(approach.speeds[index]),"cars":[],"bearing":bearing,
+                "ahead":Vector3(sin(bearing),0,cos(bearing))}
+            var n:=lanes.size()
+            for j in range(quantity):
+                var type:="Sedan"
+                if (j+2*n)%5==1: type="Van"
+                if (j+3*n)%6==0: type="Taxi"
+                if index==approach.centers.size()-1 and (j==(3 if axis==0 else 1) or j==quantity-1):
+                    type="Bus"
+                var half_length:=5.14 if type=="Bus" else 2.33
+                var q:float=-length*.5+length*(j+.29+float((n*13)%26)/48.)/quantity
+                if quantity==7 and axis==1 and j in [1,2,3]:
+                    q=stop-half_length-(3-j)*10.
+                if quantity==7 and axis==0 and j==3:
+                    q=-8.+(n%3)*12.+(4. if direction<0 else 0.)
+                lane.cars.append({"uid":car_count,"id":type,"q":q,"v":0. if axis==1 and q<0 else lane.speed,
+                    "half":half_length,"coat":Color(config.coats[(n+j*3)%config.coats.size()]).srgb_to_linear(),
+                    "dwell":0.,"visited":false,"brake":false})
+                car_count+=1
+            lanes.append(lane)
+    for r in config.crossings:
+        _route(Vector3(r[0],0,r[1]),Vector3(r[2],0,r[3]),int(r[4]),int(r[5]))
+    for r in config.sidewalks:
+        _route(Vector3(r[0],0,r[1]),Vector3(r[2],0,r[3]),int(r[4]))
+    for i in range(int(station.queue)):
+        var pt:=Vector3(station.position[0]-2.65+1.21*i,0,station.position[1]-1.17+.12*(i%2))
+        _route(pt,pt+Vector3(.01,0,-.01),1)
+        walkers.back().axis=-2
+        walkers.back().t=0.
+
+func _route(a:Vector3,b:Vector3,n:int,axis:int=-1) -> void:
+    for i in range(n):
+        var id:=walkers.size()
+        var style:String=["Walker","Courier","Shopper","Walker","Shopper"][id%5]
+        var pace:=1.58+.12*(id%4)
+        var crossing := axis>=0
+        var progress := (i+.42)/n
+        if crossing: progress = 0.
+        var rev := i%2==1
+        if rev and not crossing: progress=1.-progress
+        var side:=Vector3.ZERO
+        if crossing:
+            side = (Vector3.RIGHT if axis==1 else Vector3.BACK)*((i%5)-2)*.59
+        if not crossing and n>1:
+            side=Vector3.UP.cross((b-a).normalized())*(.37 if rev else -.37)
+        var start:Vector3=(b if rev else a)+side
+        var finish:Vector3=(a if rev else b)+side
+        walkers.append({"id":style,"a":start,"b":finish,"t":progress,"axis":axis,
+            "pace":pace,"wait":float(i)*.46 if crossing else 0.,"step":float(i),
+            "moving":not crossing,"tint":Color(shirts[(id*3+1)%shirts.size()]).srgb_to_linear(),
+            "size":.84+float((id*11)%9)*.027,"face":0.,"line":i})
+    if axis==0:
+        for j in range(n):
+            var w=walkers[walkers.size()-n+j]
+            w.t=maxf(0.,clock-w.wait)*w.pace/w.a.distance_to(w.b)
+            w.wait=0.
+            w.moving=true
+
+func location(lane, q:float) -> Vector3:
+    var along:float=q*lane.dir
+    return center+(Vector3(along,0,lane.offset) if lane.axis==0 else Vector3(-lane.offset,0,along))
+
+func phase(axis:int) -> int:
+    var p:=fposmod(clock+axis*half_cycle,2.*half_cycle)
+    return 2 if p<green else (1 if p<green+amber else 0)
+
+
+func _occupied(axis:int) -> bool:
+    # A driver can be stopped after passing the line. Hold both directions
+    # red until the rear bumper has cleared the opposite pedestrian crossing.
+    for lane in lanes:
+        if lane.axis!=axis: continue
+        for car in lane.cars:
+            if car.q+car.half>stop+.001 and car.q-car.half < -stop-.8:
+                return true
+    for person in walkers:
+        if person.axis==axis and person.t>.04 and person.t<.96:
+            return true
+    return false
+
+func advance(dt:float,observer:=Vector3(0,-500,0)) -> void:
+    var outgoing:=int(clock>=half_cycle)
+    var next:=fposmod(clock+dt,2.*half_cycle)
+    waiting_for_clearance=outgoing!=int(next>=half_cycle) and _occupied(outgoing)
+    if not waiting_for_clearance: clock=next
+    for lane in lanes: _step_lane(lane,dt,observer)
+    _step_people(dt)
+
+func _step_lane(lane,dt:float,observer:Vector3) -> void:
+    var cars:Array=lane.cars
+    var light := phase(lane.axis)
+    var ahead:Vector3=lane.ahead
+    for j in range(cars.size()):
+        var car=cars[j]
+        var lead=cars[(j+1)%cars.size()]
+        var gap:float=fposmod(lead.q-car.q,length)-car.half-lead.half-min_gap
+        var stop_dist:float=stop-car.half-car.q
+        var can_brake:bool=stop_dist>car.v*car.v/10.+.3
+        if stop_dist>=-.0001 and (light==0 or (light==1 and (can_brake or car.v<1.))):
+            gap=minf(gap,stop_dist)
+        var pos:=location(lane,car.q)
+        var relative:=observer-pos
+        var in_front:=relative.dot(ahead)
+        var lateral:=absf(relative.x*ahead.z-relative.z*ahead.x)
+        var obstructed:=absf(relative.y)<3.1 and in_front>0. and lateral<1.75
+        if obstructed:
+            gap=minf(gap,in_front-car.half-1.25)
+        # Check exit space before entering. A moving leader is accounted for by
+        # headway. A stopped queue or player needs a full vehicle beyond the exit.
+        if stop_dist>=-.001:
+            var required:float=-stop+car.half*2.+min_gap
+            var end_of_queue:float=car.q+car.half+gap
+            if end_of_queue<required and (lead.v<.5 or obstructed):
+                gap=minf(gap,stop_dist)
+        # Stop and open a boarding interval at the shelter, beyond the junction.
+        if car.id=="Bus" and lane.axis==station.axis and lane.dir==station.direction and not car.visited:
+            var to_stop:float=stop_q-car.q
+            if to_stop>=-.01:
+                gap=minf(gap,to_stop)
+                if to_stop<.10:
+                    car.dwell+=dt
+                    if car.dwell>station.seconds: car.visited=true
+        var target:=minf(lane.speed,sqrt(7.4*maxf(0.,gap)))
+        car.brake=target<car.v-.12 or target<.05
+        car.v=move_toward(car.v,target,dt*(4.6 if car.brake else 2.85))
+        var step:=minf(maxf(0.,gap),car.v*dt)
+        car.q+=step
+        if step==0. and dt>0.: car.v=0.
+        if car.q>length*.5:
+            car.q-=length
+            car.visited=false
+            car.dwell=0.
+
+func _step_people(dt:float) -> void:
+    for person in walkers:
+        var dist:float=person.a.distance_to(person.b)
+        if person.axis==-2:
+            person.moving=false
+        elif person.wait>0.:
+            person.moving=false
+            person.wait-=dt
+        elif person.axis>=0 and person.t==0. and not person.moving:
+            var p:=fposmod(clock+person.axis*half_cycle,2.*half_cycle)
+            if p>=person.line*.42 and p<4.: person.moving=true
+        else: person.moving=true
+        if person.moving:
+            person.t=minf(1.,person.t+dt*person.pace/dist)
+            person.step+=dt*person.pace*5.45
+            if person.t>=1.:
+                var old:Vector3=person.a
+                person.a=person.b
+                person.b=old
+                person.t=0.
+                person.moving=false
+                person.wait=1.8+person.line*.47

@@ -395,3 +395,6 @@ func _physics_process(delta: float) -> void:
             eye.y+=sin(gait*2.)*.025*stride
             eye+=camera.basis.x*swing*.018
         camera.position=eye
+
+func observer_position() -> Vector3:
+    return body.position if walking else Vector3(0,-500,0)
