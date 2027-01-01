@@ -1,0 +1,293 @@
+"""Purpose-built, low-detail city context. Street grid centred on the southwest junction."""
+from random import Random
+from math import sin,cos,pi,sqrt
+from mesh import *
+
+rng=Random(139)
+ASPHALT, PAINT, OCHRE = '495462','f5f0db','f7ad36'
+CEMENT, CURB, IRON, BLACK = 'a8adae','d8d7c8','3c5161','162535'
+ROAD=-.15
+
+def ground():
+    with place(name='ZhongshanRoad'):
+        box(0,-.40,0,550,.42,550,'7c9498')
+        box(-59,-.26,0,26,.22,500,ASPHALT,'Road')
+        for a,b in [(-236,-72),(-46,236)]:
+            span(a,-.26,11,b,ROAD,37,ASPHALT,'Road')
+        for x0,x1 in [(-236,-72),(-46,236)]:
+            for z0,z1 in [(-230,11),(37,230)]:
+                span(x0,-.35,z0,x1,-.025,z1,CEMENT,'Road')
+        # Local +X runs along each road. Paint and raised median rails stop at crossings.
+        for ang in (0,90):
+            with place(-59,ROAD,24,ang):
+                for sign in [-1,1]:
+                    with place(angle=90-sign*90):
+                        for i in range(20):
+                            box(17.15,.013,(i-9.5)*1.24,4.25,.023,.66,PAINT)
+                        box(20.35,.014,-6.45,.43,.025,12.40,PAINT)
+                        for offset in (.145,-.145):
+                            box(110.5,.013,offset,180,.025,.125,OCHRE)
+                        for t in (4.03,8.08):
+                            for j in range(22):
+                                box(22.4+j*7.5,.013,t,3.7,.022,.14,PAINT)
+                        box(110.5,.014,11.32,180,.023,.15,PAINT)
+                        for j in range(3):
+                            for t in (-2.05,-6.06,-10.11):
+                                x=26+j*30
+                                box(x,.02,t,3.2,.019,.26,PAINT)
+                                for i in range(5):
+                                    box(x-2+i*.25,.02,t,.25,.019,.28+i*.22,PAINT)
+                        for j in range(77):
+                            box(14.04+j*1.6,.08,12.87,1.57,.19,.31,
+                                'c4c7c1' if j%3 else 'dedcd0')
+                            box(14.04+j*1.6,.08,-12.87,1.57,.19,.31,
+                                'cdcec3' if j%3 else 'e6dfcd')
+                        for j in range(21):
+                            x=21+j*2.85
+                            box(x,.29,0,.13,.58,.15,'475f73')
+                            box(x,.12,0,.38,.23,.44,IRON)
+                            box(x,.73,0,.124,.34,.12,IVORY)
+                            box(x+1.415,.84,0,2.84,.082,.10,IVORY)
+                            box(x+1.415,.3,0,2.84,.08,.1,IVORY)
+                            for k in range(1,7):
+                                box(x+k*.41,.57,0,.052,.54,.064,'d7e2df')
+    with place(name='Forecourt'):
+        # Laid courses and contrasting granite inset stripes.
+        for j in range(12):
+            z=10.25-1.25*j
+            for i in range(59):
+                x=-44.95+i*1.85
+                if z<.05 and -13<x<45: continue
+                color=rng.choice(['bbc0bf','c7c8be','b9beba','c0c3c0','bcbfb7'])
+                if j in (1,6,11) or i%10==9: color='979fa2'
+                box(x,-.036,z,1.82,.072,1.22,color,'Road')
+        for i in range(6):
+            for j in range(52):
+                box(-45.25+i*1.5,-.036,-5.42-j*1.5,1.48,.072,1.47,
+                    rng.choice(['b1b7b5','a9afad','b6bcb9']) if i!=2 else '8b969c','Road')
+        for j in range(15):
+            z=-5.4-j*1.48
+            for i in range(10):
+                x=-36.3+i*1.48
+                if (x+16)**2+(z+20)**2<19.8**2: continue
+                box(x,-.036,z,1.46,.072,1.45,'bbbdb6','Road')
+        # Tactile paving follows the two pavements, with a gap for the crossing.
+        for i in range(3):
+            box(5,.019,8.02+.11*i,96,.032,.085,'e2af59')
+            box(-43.6+.11*i,.019,-32,.085,.032,80,'e2af59')
+        for x,z,angle in [(6,9.95,0),(-45.1,-34,90)]:
+            with place(x,0,z,angle):
+                for i in range(-23,24):
+                    if abs(i*2+46)<4: continue
+                    box(i*2,.33,0,.21,.66,.21,'606970')
+                    box(i*2,.57,0,.224,.08,.224,'edd8ae')
+                    box(i*2,.7,0,.245,.08,.245,'949d9d')
+
+def lightpole(x,z,a):
+    with place(x,0,z,a,'StreetLights'):
+        box(0,.39,0,.52,.78,.54,'415469')
+        box(0,4.8,0,.205,9.6,.205,'506477')
+        box(0,2.1,0,.26,3.2,.26,'516475')
+        for k in range(4):
+            box(0,9.2+k*.29,.3+k*.62,.18,.205,.8,SILVER)
+        box(0,10.09,2.72,.52,.21,1.46,'526275')
+        box(0,9.95,2.72,.47,.09,1.38,'ffdf9b','Light')
+        box(0,7.65,-.55,.15,.16,1.14,SILVER)
+        box(0,7.62,-1.24,.38,.16,.81,STEEL)
+        box(0,7.50,-1.24,.31,.08,.74,'ffe6af','Light')
+
+def signal(x,z,a):
+    with place(x,0,z,a,'TrafficSignal'):
+        box(0,3.8,0,.24,7.6,.24,'556978')
+        box(0,.75,0,.36,1.5,.36,IRON)
+        box(0,7,4.65,.19,.23,9.6,'596c76')
+        box(0,7.36,2.55,.09,.10,5.27,'728590')
+        for i in range(5): box(0,7.18,.25+i*1.22,.08,.37,.075,'8599a3')
+        for d in (3.4,8.6):
+            with place(0,6.72,d,90):
+                box(0,0,0,1.97,.79,.32,BLACK)
+                box(0,0,-.169,1.88,.70,.07,'465567')
+                for off in (-.65,0,.65): box(off,0,-.219,.074,.57,.045,'1b2b39')
+                for j,c in enumerate(['ff3b22','f9ba43','31eb8d']):
+                    group='SignalEW' if a%180==0 else 'SignalNS'
+                    box((j-1)*.6,0,.175,.40,.40,.09,c,group)
+                    box((j-1)*.6,.25,.245,.5,.085,.33,BLACK)
+        with place(0,3.1,.26,0):
+            box(0,0,0,.51,1.05,.25,INK)
+            group='WalkNS' if a%180==0 else 'WalkEW'
+            box(0,.22,.16,.29,.31,.10,'f64437',group)
+            box(0,-.22,.16,.29,.31,.10,'31eb8d',group)
+        box(0,5.5,-1.25,.13,.12,2.65,'8a989a')
+        for k in (0,-1.2):
+            box(0,5.31,-1.07+k,.44,.24,.19,'e7ebd9')
+
+def roadname(x,z,a,name,rom):
+    with place(x,0,z,a,'StreetNames'):
+        box(0,1.98,0,.14,3.96,.14,STEEL)
+        box(0,.35,0,.27,.7,.27,IRON)
+        box(0,3.88,0,3.48,1.15,.16,'e6f1e8')
+        box(0,3.88,.1,3.39,1.06,.09,'16679b')
+        lettering(name,0,4.03,.163,2.60,.53,'f6f6e9','Rim',px=20,depth=.04)
+        lettering(rom,0,3.58,.169,2.50,.178,'e9f5fe','Rim',font=LATIN,px=11,depth=.04)
+
+def metro(x,z):
+    with place(x,0,z,0,'MetroA'):
+        box(0,.12,0,8.2,.24,3.8,'999f9d')
+        box(0,1.44,-1.29,7.8,2.75,.24,'45788c','Glass')
+        for i in range(7):
+            for j in (-1.5,1.5):
+                box(-3.83+i*1.28,1.55,j,.13,3.1,.13,'6b8796')
+        box(0,3.15,0,8.25,.23,3.7,'89a1a9')
+        box(0,2.97,1.83,8.25,.52,.25,'14796b')
+        box(0,2.598,1.73,7.95,.12,.18,'ffd78e','Light')
+        lettering('新百广场站',-.8,2.97,1.98,3.1,.39,IVORY,'Rim',px=19)
+        lettering('A',3.52,2.97,1.99,.34,.37,IVORY,'Rim',font=HEAVY,px=15)
+        for sign,c,n in [(1.35,'c5322f','1'),(2.06,'4e9f62','3')]:
+            box(sign,2.97,1.98,.59,.46,.08,c)
+            lettering(n,sign,2.97,2.04,.20,.34,IVORY,'Rim',font=HEAVY,px=12)
+        box(0,.63,1.49,7.86,.91,.2,'618494','Glass')
+        box(0,1.08,1.49,7.86,.14,.32,SILVER)
+
+def bench(x,z,a):
+    with place(x,0,z,a,'StreetFurniture'):
+        for i in (-1,1):
+            box(i*.9,.25,0,.16,.5,.65,IRON)
+            box(i*.9,.48,-.27,.125,.96,.12,IRON)
+        for j in range(4):
+            box(0,.48,-.21+j*.15,2.42,.125,.13,'b3743f')
+        for y in (.735,.93): box(0,y,-.25,2.42,.15,.115,'b3743f')
+        for x2,col in [(1.95,'226e7d'),(2.43,'485966')]:
+            box(x2,.52,0,.45,1.04,.57,col)
+            box(x2,.84,.29,.34,.18,.04,BLACK)
+            box(x2,1.055,0,.47,.1,.6,SILVER)
+
+def tree(x,z,h=1,planter=True):
+    with place(x,0,z,0,'Planes'):
+        if planter:
+            box(0,.2,0,2.65,.40,2.65,'928f84')
+            box(0,.45,0,2.83,.15,2.83,'dfd6bd')
+            box(0,.56,0,2.47,.13,2.47,'515c37')
+            # One tuft per grid cell. Preserve the RNG sequence for the rest of the street.
+            shrubs={}
+            for i in range(16):
+                cell=(round(rng.randrange(-5,6)*.4),round(rng.randrange(-5,6)*.4))
+                shrubs[cell]=(rng.choice([.3,.44,.55]),rng.choice(['719637','54762e','9eac42']))
+            for (u,v),(height,tint) in shrubs.items():
+                box(u*.46,.7,v*.46,.46,height,.46,tint,'Leaf')
+        box(0,h*2.23,0,.53*h,h*4.46,.53*h,'72503a')
+        for j in [-1,1]:
+            box(j*.53*h,3.05*h,0,1.07*h,.41*h,.40*h,'6b4e37')
+            box(j*1.02*h,3.58*h,0,.39*h,1.28*h,.39*h,'5c4937')
+        tone=rng.choice([['426d31','628f36','81ac3e','9fc347'],['285e3f','357b44','559942','8ebe52'],['2c673f','427d3b','75a844','9cbc4a']])
+        # Store the crown as non-overlapping vertical columns. Nested cubes
+        # with identical side planes used to swap colours when the camera moved.
+        cells={}
+        k=.5*h
+        for j in range(4):
+            r=[2,2.5,2.1,1.35][j]
+            for u in range(-4,5,2):
+                for v in range(-4,5,2):
+                    if u*u+v*v>4*(r+rng.uniform(-.5,.48))**2: continue
+                    m=(rng.choice([1.5,2,2.5,3]) if j==3 else rng.choice([2,3,3.5]))
+                    tint=tone[max(0,min(3,j+rng.choice([-1,0,0,1])))]
+                    cells[u,v,j]=(m,tint)
+        for (u,v,j),(height,tint) in cells.items():
+            center=8.4+j*1.8
+            bottom=center-(.9 if (u,v,j-1) in cells else height*.5)
+            top=center+(.9 if (u,v,j+1) in cells else height*.5)
+            box(u*k,(bottom+top)*.5*k,v*k,2*k,(top-bottom)*k,2*k,tint,'Leaf')
+
+def streetscape():
+    for x,z,a in [(-44.4,9,-90),(-74,39,90),(-74,9,0),(-44,39,180)]:
+        signal(x,z,a)
+    for i in range(7):
+        lightpole(-44.5,-75+i*12,-90)
+        lightpole(-24+i*15,10.15,0)
+    for i in range(5):
+        lightpole(-74.3,-55+15*i,90)
+        lightpole(-30+19*i,38.3,180)
+    for i in range(10):
+        tree(-41.3,-69+i*6.9,rng.uniform(.75,1.2))
+    for i in (-27,-19,-10,5,26,38,49,56,71,86):
+        tree(i,5.15,rng.uniform(.76,1.05))
+    for j in range(14):
+        tree(-78,-86+j*7.0,rng.uniform(.95,1.50),False)
+        tree(-31+j*8.5,43,rng.uniform(.82,1.21),False)
+    for x,z in [(-83,52),(-79,59),(-101,45),(-92,49),(-84,45)]:
+        tree(x,z,1.3,False)
+    for x,z,a in [(-15,5,0),(-6,5,0),(2,5,0),(31,5,0),(-41,-16,-90),(-41,-28,-90)]: bench(x,z,a)
+    roadname(-36.3,9.1,-22,'中山西路','ZHONGSHAN XILU')
+    roadname(-44.25,-1,-65,'中华北大街','ZHONGHUA BEIDAJIE')
+    metro(-32.9,4.0)
+
+def highrise(x,z,w,d,floors,style):
+    """Broad bands, office piers and voxel crowns for the receding skyline."""
+    palette=[('bfc8cb','506f87'),('9baebc','385a71'),('c7bdae','4d6a80'),('a0bac3','3e6882')]
+    pale,dark=palette[style%4]
+    h=floors*3
+    with place(x,0,z,0,'Skyline'):
+        if style==4:
+            for i in range(-5,6):
+                dz=round(sqrt(30.25-i*i)*d/11)
+                # Alternate spandrels and glass vertically. On a stepped corner
+                # a continuous glass core would sit flush with each band on X.
+                for f in range(floors+1):
+                    box(i*w/11,3*f,0,w/11,1.28,dz*2+.6,pale)
+                    if f < floors:
+                        box(i*w/11,3*f+1.5,0,w/11,1.72,dz*2,dark,'Windows')
+            box(0,h+1.7,0,w*.79,3.4,d*.73,pale)
+            box(w*.15,h+4,0,w*.36,4,d*.43,STEEL)
+            box(w*.15,h+6,0,.6,11,.6,STEEL)
+            return
+        box(0,(h-.25)*.5,0,w,h-.25,d,dark,'Windows')
+        for j in range(floors):
+            if style==1 and j%5: continue
+            box(0,j*3+.5,0,w+.46,.54 if style!=2 else 1.26,d+.46,pale)
+        for s in (-1,1):
+            for end in (-1,1):
+                box(s*(w/2-.55),h*.5,end*(d/2-.53),1.5,h,1.64,pale)
+            if style==3:
+                box(0,h*.5,s*(d/2-.52),w+.7,h,1.35,pale)
+        for i in range(int(w/3)+1):
+            box(-w*.5+i*3,h*.5,d*.5+.32,.43 if style!=2 else .92,h,.34,pale)
+        for i in range(int(d/3)):
+            box(-w*.5-.22,h*.5,-d*.5+i*3,.36,h,.48,pale)
+        if style==3:
+            box(0,h*.52,d*.5+.4,w*.8,h*.91,.72,dark,'Windows')
+            for j in range(floors): box(0,j*3+.8,d*.5+.8,w*.82,.92,.84,pale)
+        box(0,h,0,w+.94,1.11,d+.84,pale)
+        box(0,h+1.95,0,w*.87,3.4,d*.78,'6f8799')
+        box(-w*.17,h+3.2,0,w*.30,3.8,d*.57,pale)
+        if style%2:
+            for edge in [-1,1]:
+                box(edge*(w/2-.4),h+2,0,.84,4,d+.51,pale)
+                box(edge*(w/2-.4),h+4.25,0,.38,.52,.38,'fc7564','Rim')
+
+TOWERS = [(-31,-141,25,30,21,4),(-89,-155,23,24,10,0),(-19,-175,19,19,15,2),(-29,-88,20,23,12,0),(-94,-65,25,26,9,2),
+              (-115,-117,32,25,15,1),(-92,-172,29,24,12,0),(-6,-122,23,21,14,2),
+              (24,-104,30,24,13,2),(53,-80,21,23,14,1),(72,-65,19,19,21,2),
+              (88,-52,23,23,12,3),(114,-25,23,24,21,1),(137,-20,26,29,13,3),
+              (107,-94,22,20,19,0),(20,94,27,22,12,3),(-125,77,23,24,15,0),
+              (-138,-26,24,23,11,2),(-120,2,21,22,8,0),(60,105,33,27,13,3)]
+
+def background():
+    for t in TOWERS:
+        highrise(*t)
+    with place(name='Haze'):
+        for i,h in enumerate([21,31,23,29,40,34,23,46,37]):
+            box(-122+i*16,h/2,-258,15,h,12,'7d939e','Windows')
+        for x in [-82,-35]:
+            for i in range(6):
+                box(x,4.6,-81-i*18,15,9.2,16,'929fa9','Windows')
+        for a in range(48):
+            theta=a*pi/24.
+            if abs(191*cos(theta)+59)<27 or abs(191*sin(theta)-24)<26: continue
+            h=rng.randint(11,52)
+            box(191*cos(theta),h/2,191*sin(theta),rng.randrange(12,25),h,rng.randrange(15,33),
+                rng.choice(['7f91a1','a4aeb4','7290a5']),'Windows')
+
+def build():
+    from district import bake_street
+    bake_street()
+
+if __name__=='__main__': build()

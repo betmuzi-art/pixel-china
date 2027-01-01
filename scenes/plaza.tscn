@@ -1,0 +1,22 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scenes/plaza.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/xinbai.glb" id="2"]
+
+[ext_resource type="PackedScene" path="res://assets/junction.glb" id="3"]
+
+[ext_resource type="PackedScene" path="res://assets/street_life.glb" id="4"]
+
+[node name="XinbaiPlaza" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Landmark" parent="." instance=ExtResource("2")]
+
+[node name="Junction" parent="." instance=ExtResource("3")]
+
+[node name="StreetLife" parent="." instance=ExtResource("4")]
+
+[node name="Camera" type="Camera3D" parent="."]
+current = true
+near = 0.1
+far = 750.0

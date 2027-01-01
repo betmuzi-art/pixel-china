@@ -1,0 +1,40 @@
+石门 · 新百广场  V0.2
+在本机 Apple M4、16 GB 内存、Godot 4.5、Metal Forward+ 下测得。
+均衡模式使用 2560 × 1440 窗口，渲染比例为 100%，2× MSAA，60 FPS 上限。
+每段预热 45 帧，统计后续 180 帧。这里的帧率为各段平均值。p95 是第 95 百分位帧耗时。
+plaza 为路口定点视角，orbit 为移动转镜，street 为模拟街面移动视角。
+雨夜包含动态车辆、行人、路面反射和雨滴。启动、天气过渡、录制和截图耗时不在采样区间内。
+
+Godot Engine v4.5.stable.official.876b29033 - https://godotengine.org
+Metal 3.2 - Forward+ - Using Device #0: Apple - Apple M4 (Apple9)
+
+Window (2560, 1440)  3D scale 1.0  MSAA 2x
+day / plaza   59.7 FPS  median 16.7 ms  p95 18.3 ms
+day / orbit   59.7 FPS  median 16.7 ms  p95 18.3 ms
+day / street  60.0 FPS  median 16.7 ms  p95 18.5 ms
+dusk / plaza   60.0 FPS  median 16.7 ms  p95 17.4 ms
+dusk / orbit   60.0 FPS  median 16.6 ms  p95 17.9 ms
+dusk / street  60.0 FPS  median 16.7 ms  p95 18.0 ms
+rain / plaza   60.0 FPS  median 16.6 ms  p95 17.1 ms
+rain / orbit   59.7 FPS  median 16.6 ms  p95 17.1 ms
+rain / street  60.0 FPS  median 16.7 ms  p95 17.0 ms
+
+验证结论
+本机外景预览通过。精细模式和其他设备的帧率未作保证。
+主楼由 179,256 个三角面减至 132,028 个。路面碰撞、站台及街边物件改用简单形状。
+在全新项目副本中连续运行三次回归，均通过区块卸载与重载、路口信号、公交停靠、步行和视角切换检查。
+步行过路沿的相邻物理帧最大镜头高度差从 0.1466 米降至 0.0176 米。
+0 Tour check: 0 failures. 19 materials, 34 practical lights.
+0 Blocks loaded 7 -> 0 -> 7. 256 primitive shapes.
+Traffic sweep, 170 s. Minimum lane gap 1.65 m. Bus stop true
+Curb, max vertical step 0.0176 m
+V0.2 checks: 0 failures
+0 Blocks loaded 7 -> 0 -> 7. 256 primitive shapes.
+Traffic sweep, 170 s. Minimum lane gap 1.65 m. Bus stop true
+Curb, max vertical step 0.0176 m
+V0.2 checks: 0 failures
+0 Blocks loaded 7 -> 0 -> 7. 256 primitive shapes.
+Traffic sweep, 170 s. Minimum lane gap 1.65 m. Bus stop true
+Curb, max vertical step 0.0176 m
+V0.2 checks: 0 failures
+Rebuilt all GLB sources and verified binary match.
