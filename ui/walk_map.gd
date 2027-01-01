@@ -337,7 +337,7 @@ func _pins(nearby:Dictionary) -> void:
             _tile_rect(pt-Vector2(4,4),Vector2(8,8),CREAM,2.)
         if expanded:
             var name_width:=_width(site.name,18,true)
-            var label_at:=pt+Vector2(67, -82 if pt.y<area.get_center().y else -37)
+            var label_at:=pt+Vector2(67, -82 if pt.y<area.get_center().y else -51)
             var visited_text:="已到访" if visited else "未到访"
             var w:=maxf(name_width,53.)+22.
             label_at.x=clampf(label_at.x,area.position.x+3,area.end.x-w-4.)

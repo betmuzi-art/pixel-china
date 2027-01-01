@@ -21,9 +21,16 @@ class GuideTests(unittest.TestCase):
         expected = [(key, view) for key in city["landmarks"]
                     for view in read_json(ROOT / f"data/landmarks/{key}.json")["views"]]
         expected.append(("overview", city["overview"]))
+        overview_index = len(expected)-1
+        expected.extend((key, view) for key in city["landmarks"]
+                        for view in read_json(ROOT / f"data/landmarks/{key}.json").get("exterior_views", []))
         self.assertEqual([(s["site"], s["camera"]) for s in shots], expected)
         self.assertEqual([s["number"] for s in shots], list(range(1, len(shots)+1)))
-        self.assertEqual(shots[-1]["world"]["eye"], city["overview"]["eye"])
+        self.assertEqual(shots[overview_index]["world"]["eye"], city["overview"]["eye"])
+        for shot in shots[overview_index+1:]:
+            self.assertTrue(shot["exterior"])
+            self.assertEqual(shot["key"], shot["site"]+"."+shot["camera"]["id"])
+            self.assertEqual(list(shot["stills"]), [shot["key"].replace(".", "_")])
         self.assertEqual(point({"origin": [4, 5, 6], "yaw": 90}, [2, 1, 3]), [7, 6, 4])
         for shot in shots:
             self.assertTrue(0 <= shot["bearing"] < 360)

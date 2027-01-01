@@ -167,6 +167,41 @@ class CityChecks(unittest.TestCase):
                          if abs(u-x) < tower['size'][0]/2 and abs(v-z) < tower['size'][1]/2]
                 self.assertAlmostEqual(max(roofs), tower['height'], delta=.05)
 
+    def test_mixc_tower_plan(self):
+        site=next(row for row in self.sites if row['id']=='mixc')
+        towers={t['id']:t for t in site['towers']}
+        self.assertEqual(set(towers),set('ABCD'))
+        self.assertTrue(site['scale_reference']['tower_layout_source'])
+        xz={}
+        for key,t in towers.items():
+            cx,cz=t['center']
+            yaw=math.radians(site['yaw'])
+            xz[key]=(cx*math.cos(yaw)+cz*math.sin(yaw),-cx*math.sin(yaw)+cz*math.cos(yaw))
+            # The long sides of both residential slabs run north to south.
+            self.assertEqual(t['use'],'apartment' if key in 'CD' else 'office')
+            self.assertAlmostEqual((site['yaw']+t['yaw'])%180,90 if key in 'CD' else 0)
+            if key in 'CD':self.assertGreater(t['size'][0],1.6*t['size'][1])
+        self.assertLess(xz['B'][0],xz['C'][0])
+        self.assertLess(xz['C'][0],xz['D'][0])
+        self.assertLess(xz['D'][1],xz['C'][1])
+        self.assertLess(xz['C'][1],min(xz['A'][1],xz['B'][1]))
+        self.assertGreater(xz['A'][0]-xz['B'][0],70)
+        self.assertLess(abs(xz['A'][1]-xz['B'][1]),20)
+        for field in ('model','lod_model'):
+            model=Model(ROOT/site[field].removeprefix('res://'))
+            skin=model.vertices('MixTowers__Windows')
+            grid=model.vertices('MixTowers__Windows','TEXCOORD_0')
+            self.assertTrue({'MixCorner__Glass','MixEast__Glass','MixSouth__Glass'}<=model.meshes.keys())
+            for key,t in towers.items():
+                yaw=math.radians(t['yaw'])
+                for i in (-.5,.5):
+                    for j in (-.5,.5):
+                        u,v=i*t['size'][0],j*t['size'][1]
+                        corner=(t['center'][0]+u*math.cos(yaw)+v*math.sin(yaw),t['height']-4,
+                                t['center'][1]-u*math.sin(yaw)+v*math.cos(yaw))
+                        self.assertTrue(any(math.dist(p,corner)<.002 and uv[1]==t['floors']
+                                            for p,uv in zip(skin,grid)),(field,key,corner))
+
     def test_mesh_files(self):
         district=read('assets/district.json')
         paths=[s['model'].replace('res://','') for s in self.sites]

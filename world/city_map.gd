@@ -9,6 +9,7 @@ var transport: Dictionary
 var sites: Array[Dictionary] = []
 var views: Array = []
 var metadata: Array = []
+var exteriors: Array[Dictionary] = []
 var entry_index := {}
 var start_view := 0
 
@@ -17,6 +18,14 @@ static func point(p: Array) -> Vector3:
 
 ## Depth from the local frontage along -Z. Mirrors tools/mixc.py in metres.
 static func profile_depths(q:Dictionary,u:float) -> Vector2:
+    var back:float=q.back-absf(u-q.get("rear_corner",u))
+    var insets:Array=q.get("rear_insets",[])
+    for i in range(1,insets.size()):
+        var start:Array=insets[i-1]
+        var end:Array=insets[i]
+        if u>=start[0] and u<=end[0]:
+            back-=lerpf(start[1],end[1],inverse_lerp(start[0],end[0],u))
+            break
     if q.has("front_samples"):
         var points:Array=q.front_samples
         var depth:float=points[-1][1]
@@ -26,10 +35,9 @@ static func profile_depths(q:Dictionary,u:float) -> Vector2:
             if u<=b[0]:
                 depth=lerpf(a[1],b[1],inverse_lerp(a[0],b[0],u))
                 break
-        return Vector2(roundf(2.*depth)*.5,q.back-absf(u-q.rear_corner))
+        return Vector2(roundf(2.*depth)*.5,back)
     var r:=minf(absf(u),q.get("straight_from",INF))
     var front:float=q.curve*r*r+q.flare*maxf(0.,r-q.flare_start)+absf(u)-r
-    var back:float=q.back-absf(u-q.get("rear_corner",u))
     return Vector2(roundf(2.*front)*.5,back)
 
 static func tower_transform(t:Dictionary,base:float) -> Transform3D:
@@ -61,12 +69,19 @@ func add_site(params:Dictionary) -> bool:
     if entry_index.has(params.id) or not ResourceLoader.exists(params.model) or params.views.is_empty(): return false
     for key in ["origin","spawn","look","entry"]:
         if not _valid_point(params[key]): return false
-    for shot in params.views:
+    var extra:Variant=params.get("exterior_views",[])
+    if not extra is Array:return false
+    for shot in params.views+extra:
         if not shot is Dictionary or not shot.has_all(["eye","target","fov"]): return false
         if not _valid_point(shot.eye) or not _valid_point(shot.target):return false
         if shot.has("walk_start") or shot.has("walk_look"):
             if not _valid_point(shot.get("walk_start")) or not _valid_point(shot.get("walk_look")):return false
         if shot.eye==shot.target or not (shot.fov is float or shot.fov is int) or shot.fov<=1. or shot.fov>=130.: return false
+    var ids:={}
+    for shot in extra:
+        if not shot.has_all(["id","name"]) or not shot.id is String or not shot.name is String:return false
+        if not shot.id.is_valid_ascii_identifier() or ids.has(shot.id):return false
+        ids[shot.id]=true
     var tr:=Transform3D(Basis(Vector3.UP,deg_to_rad(params.get("yaw",0))),point(params.origin))
     var index:=sites.size()
     entry_index[params.id]=index
@@ -77,6 +92,10 @@ func add_site(params:Dictionary) -> bool:
     index_site(index)
     for shot in params.views:
         add_view(shot,tr,index)
+    for shot in extra:
+        exteriors.append({"site":index,"id":params.id+"_"+shot.id,"name":shot.name,
+            "lens":[tr*point(shot.eye),tr*point(shot.target),float(shot.fov)],
+            "limit":float(shot.get("limit",PI)),"orbit":float(shot.get("orbit",0.))})
     for path in params.get("paths",[]):
         var a:=tr*Vector3(path[0],path[5],path[1])
         var b:=tr*Vector3(path[2],path[5],path[3])

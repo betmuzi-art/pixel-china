@@ -1,6 +1,6 @@
 extends CanvasLayer
 ## Screen-space controls, performance meter and route overlay.
-const HINTS := "拖动环视    ·    滚轮变焦    ·    1–8  机位    ·    M  大地图    ·    F  步行    ·    T  昼夜    ·    R  下雨    ·    H  更多"
+const HINTS := "拖动环视   ·   滚轮变焦   ·   1–8  机位   ·   9  街景   ·   M  地图   ·   F  步行   ·   T  昼夜   ·   R  下雨   ·   H  更多"
 const WALK_HINTS := "WASD  移动    ·    Shift  跑步    ·    空格  跳跃    ·    V  视角    ·    M  大地图    ·    Esc  返回    ·    H  更多"
 const GUIDE := "M  大地图    N  目的地    F  步行 / 观赏        V  第一 / 第三人称        B  走路晃动        [  ]  鼠标灵敏度\nT  日景 / 傍晚        Y  时间流逝        R  降雨        Q  画质        P  帧率        H  收起"
 var info := Label.new()

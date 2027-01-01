@@ -71,6 +71,17 @@ class SurfaceTests(unittest.TestCase):
         policy=json.loads((ROOT/'data/building_scale.json').read_text())
         low,high=policy['footprint_ratio']
         p=data['profile']
+        insets=p['rear_insets']
+        self.assertEqual([r[0] for r in insets], sorted(set(r[0] for r in insets)))
+        self.assertEqual((insets[0][1],insets[-1][1]),(0,0))
+        for u,amount in insets:
+            self.assertAlmostEqual(mixc.rear(u,p),p['back']-abs(u-p['rear_corner'])-amount)
+        for a,b,x,z,_,level in data['paths']:
+            if level<0:continue
+            for j in range(101):
+                u,v=a+(x-a)*j/100,b+(z-b)*j/100
+                if p['start']<=u<=p['end']:
+                    self.assertGreater(max(mixc.setback(u,p)+v,-v-mixc.rear(u,p)),.75)
         area=0
         edges=[]
         yaw=math.radians(data['yaw'])

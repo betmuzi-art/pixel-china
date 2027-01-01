@@ -74,6 +74,7 @@ def bake_street():
     street.ground()
     street.streetscape()
     street.background()
+    street.perimeter_props()
     # Extract exact tree anchors from the trunk boxes before converting leaves to instances.
     tree_sites=[[round(x,3),round(z,3),round(w/.53,4),int(i < 20)] for i,(x,y,z,w,h,d,*_) in
                 enumerate(row for row in groups['Planes','Solid'] if abs(row[4]/row[3]-4.46/.53)<.001)]

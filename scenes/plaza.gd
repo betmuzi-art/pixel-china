@@ -200,16 +200,23 @@ func _process(dt:float) -> void:
         _light(v)
 
 func _view(index: int) -> void:
-    cam.position = VIEWS[index][0]
-    cam.look_at(VIEWS[index][1])
-    cam.fov = VIEWS[index][2]
+    set_lens(VIEWS[index])
+
+func set_lens(lens:Array) -> void:
+    cam.position = lens[0]
+    cam.look_at(lens[1])
+    cam.fov = lens[2]
 
 func _stills(args: PackedStringArray) -> void:
     print("Paint groups ",paints.keys())
-    for still in [["day",0,false],["dusk",0,true],["gate",1,false],["front",2,false],["above",3,false],["evening",4,true],["rain",0,true],["mixc",5,false],["mixc_dusk",5,true],["mixc_gate",6,false],["mixc_gate_dusk",6,true],["both",7,false],["both_dusk",7,true],["mixc_rain",5,true]]:
+    var shots:=[["day",0,false],["dusk",0,true],["gate",1,false],["front",2,false],["above",3,false],["evening",4,true],["rain",0,true],["mixc",5,false],["mixc_dusk",5,true],["mixc_gate",6,false],["mixc_gate_dusk",6,true],["both",7,false],["both_dusk",7,true],["mixc_rain",5,true]]
+    for extra in city.exteriors:
+        shots.append([extra.id,extra.lens,false])
+    for still in shots:
         if "--quick" in args and still[0] not in ["day","mixc","mixc_dusk","both"]:
             continue
-        _view(still[1])
+        if still[1] is Array:set_lens(still[1])
+        else:_view(still[1])
         _set_hour(still[2])
         weather.wet(still[0].ends_with("rain"),true)
         for f in range(26):

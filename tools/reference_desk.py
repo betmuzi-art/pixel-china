@@ -41,16 +41,24 @@ def catalog(root=ROOT, guide=None):
         raise ValueError("请为当前城市配置对应的实景参考目录")
     shots = []
     sites = [read_json(root / "data/landmarks" / (key + ".json")) for key in city["landmarks"]]
+    exterior_sites = [dict(site, views=site["exterior_views"], exterior=True)
+                      for site in sites if site.get("exterior_views")]
     if "overview" in city:
         sites.append(dict(id="overview", name="中山西路", subtitle="中华大街交叉口",
                           views=[city["overview"]]))
+    # The 9-key tour is appended after the ordinary keyboard bookmarks.
+    sites.extend(exterior_sites)
     for site in sites:
         group = guide["sites"].get(site["id"], {})
         for index, view in enumerate(site["views"]):
-            entries = group.get("shots", [])
-            preset = entries[index] if index < len(entries) else {
-                "id": f"view_{index+1}", "title": f'{site["name"]} {index+1}',
-                "checks": [], "stills": {}}
+            if site.get("exterior"):
+                preset = dict(group["exteriors"][view["id"]], id=view["id"], title=view["name"],
+                              stills={site["id"]+"_"+view["id"]: "日景"}, exterior=True)
+            else:
+                entries = group.get("shots", [])
+                preset = entries[index] if index < len(entries) else {
+                    "id": f"view_{index+1}", "title": f'{site["name"]} {index+1}',
+                    "checks": [], "stills": {}}
             eye, target = (point(site, view[key]) for key in ("eye", "target"))
             bearing = math.degrees(math.atan2(target[0]-eye[0], eye[2]-target[2])) % 360
             shots.append(dict(preset, key=site["id"]+"."+preset["id"], number=len(shots)+1,

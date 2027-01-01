@@ -121,6 +121,7 @@ func _neighbourhood():
         _tree(-87,z,3 if z%3==0 else 2)
     for x in range(128,190,28):
         for z in [-72,-26,50,87,123]:
+            if x==128 and z>0:continue
             _block(x,z,24,27,"blue","slate","glass")
             _r(x-1,z+29,25,4,"grass")
     for x in range(-182,171,7):
@@ -131,6 +132,13 @@ func _avenues():
     var cx:=roundi(transport.center[0])
     var cz:=roundi(transport.center[1])
     var w:=roundi(transport.road_half_width)
+    if street.has("perimeter"):
+        var lane:Array=street.perimeter.liming
+        var left:=roundi(lane[0]-lane[1])
+        var first:=cz+w
+        _r(left-4,first,roundi(2*lane[1])+8,200,"path")
+        _r(left,first,roundi(2*lane[1]),200,"road")
+        _r(roundi(lane[0]),first,1,200,"mid")
     # Continuous stepped curbs and a clear, unmarked box at the junction.
     for band in [[7,"seam"],[6,"path"],[3,"rim"],[2,"shade"],[1,"ink"],[0,"road"]]:
         var s:int=w+band[0]
@@ -181,7 +189,13 @@ func _mall(site:Dictionary):
         for x in range(int(q.start),int(q.end)+1,2):
             corners.append(Vector2(x,-Map.profile_depths(q,x).x))
         corners.append(Vector2(q.end,-Map.profile_depths(q,q.end).y))
-        if q.has("rear_corner"):corners.append(Vector2(q.rear_corner,-q.back))
+        var rear_points:Array=[]
+        if q.has("rear_corner"):rear_points.append(q.rear_corner)
+        for sample in q.get("rear_insets",[]):rear_points.append(sample[0])
+        rear_points.sort()
+        rear_points.reverse()
+        for u in rear_points:
+            corners.append(Vector2(u,-Map.profile_depths(q,u).y))
     else:
         for b in data.get("boxes",[]):
             var local:Vector3=site.transform*Vector3(b[0],0,b[2])
@@ -249,30 +263,29 @@ func _mall(site:Dictionary):
             _r(x+30+k*5,z-23,4,3,"red")
             _r(x+30+k*5,z-23,4,1,"coral")
     else:
-        # Compact blue-glass crowns over the fan-shaped bronze podium.
-        var towers:Array=data.get("towers",[])
-        var span:=towers.size()*16
-        _r(x+2,z+1,span,26,"ochre")
-        _r(x+2,z,span,24,"pearl")
-        _r(x+1,z+2,span+2,20,"roof")
-        for index in range(towers.size()):
-            var h:=roundi((towers[index].height-data.profile.height)*.22)
-            var p:=[index*16,29-h,14,h]
-            var u:int=x+p[0]
-            var v:int=z+p[1]
-            _r(u+2,v+3,p[2],p[3],"ochre")
-            _r(u,v,p[2],p[3],"ink")
-            _r(u+1,v+1,p[2]-2,p[3]-2,"blue")
-            _r(u+1,v+1,p[2]-2,3,"shine")
-            _r(u+2,v+2,p[2]-5,1,"slate")
-            _r(u+2,v+5,2,p[3]-6,"glass")
-            _r(u+p[2]-3,v+4,2,p[3]-5,"navy")
-            for k in range(5):
-                var b:=v+5+k*3
-                _r(u+1,b,p[2]-4,1,"glass")
-                _r(u+2,b,2,1,"shine")
-                if night:_r(u+4+k%2*4,b,3,1,"warm")
-            _r(u+2,v+p[3]-3,p[2]-5,2,"slate")
+        # Compress the rooftop inset around the entrance to fit the street atlas.
+        # Keep the two residential slabs and the two office footprints distinct.
+        for tower in data.get("towers",[]):
+            var frame:Transform3D=site.transform*Map.tower_transform(tower,data.profile.height)
+            var span:Vector3=frame.basis.x.abs()*float(tower.size[0])+frame.basis.z.abs()*float(tower.size[1])
+            var offset:Vector3=frame.origin-site.entry
+            var w:=maxi(11,roundi(span.x*.41))
+            var d:=maxi(8,roundi(span.z*.19))
+            var u:=x+roundi(offset.x*.48-w*.5)+7
+            var v:=z+roundi(offset.z*.153-d*.5)+7
+            var housing:bool=tower.use=="apartment"
+            _r(u+2,v+4,w,d+4,"ochre")
+            _r(u,v,w,d+6,"ink")
+            _r(u+1,v+1,w-2,d+4,"blue" if housing else "slate")
+            _r(u+1,v+1,w-2,d-2,"glass")
+            _r(u+1,v+1,w-2,1,"shine")
+            _r(u+1,v+1,1,d-2,"shine")
+            _r(u+3,v+3,w-6,d-6,"blue")
+            _r(u+4,v+4,w-8,3,"slate")
+            _r(u+4,v+d-6,w-8,2,"roof")
+            for k in range(3):
+                _r(u+1,v+d+k*2,w-2,1,"pearl" if housing else "glass")
+                if night:_r(u+2+k*2,v+d+k*2,2,1,"warm")
         _r(x+3,z-4,37,3,"navy")
         _r(x+4,z-4,35,1,"warm")
         for k in range(4):_r(x+22+k*4,z-7,3,5,["brick","deep","orange","blue"][k])
@@ -283,12 +296,6 @@ func _mall(site:Dictionary):
         _r(x+3,z-10,8,5,"blue")
         _r(x+7,z-9,3,3,"warm")
         _r(x+3,z-6,6,1,"shine")
-        for i in range(4):
-            _r(x+span+4,z+5+i*4,9,2,"ochre")
-            _r(x+span+4,z+4+i*4,9,1,"pearl")
-        for i in range(3):
-            _block(x+2+i*18,z+34,15,11,"roofside","roof","pearl")
-        _r(x+1,z+31,52,1,"ochre")
         _r(x-5,z+15,1,23,"pearl")
         for i in range(7):_pixel(x-7,z+17+3*i,"ochre")
 

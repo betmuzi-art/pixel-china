@@ -432,7 +432,7 @@ $('#params').onclick = () => {
   }
 }
 $('#help').onclick = () => modal('使用实景参考台', `
-  <p>按 <code>1 – 8</code> 或 <code>← →</code> 切换游戏机位。照片拍摄时间和视角各异，点击照片下方的日期可核对原始出处。</p>
+  <p>按 <code>1 – 8</code> 选常用机位，<code>9</code> 循环查看四塔和街景，<code>← →</code> 遍历全部机位。照片拍摄时间和视角各异，点击照片下方的日期可核对原始出处。</p>
   <h3>对齐实景与游戏</h3>
   <p>拖动平移，滚轮缩放。关闭联动后可单独调一张图，滑动和叠加模式可选择要调整的图层。双击或按 <code>0</code> 复位。</p>
   <p><code>P</code> 标注　<code>G</code> 参考线　<code>F</code> 展开　<code>Esc</code> 退出</p>
@@ -493,7 +493,11 @@ window.addEventListener('keydown', e => {
   if (e.target.matches('input,textarea,select,[contenteditable]')) return
   const key = e.key.toLowerCase()
   if (key === 'escape') { display.escape(); return }
-  if (/^[1-9]$/.test(key) && data.shots[+key-1]) selectShot(data.shots[+key-1])
+  if (key === '9' && data.shots.some(s => s.exterior)) {
+    const tour = data.shots.filter(s => s.exterior)
+    selectShot(tour[(tour.indexOf(shot)+1)%tour.length])
+  }
+  else if (/^[1-9]$/.test(key) && data.shots[+key-1]) selectShot(data.shots[+key-1])
   else if (key === 'arrowleft' || key === 'arrowright') move(key === 'arrowleft' ? -1 : 1)
   else {
     const button = ({p:'pin',g:'grid',f:'expand','0':'reset','-':'minus','=':'plus','+':'plus'})[key]
@@ -524,7 +528,7 @@ async function init() {
   }
   for (const [key,name] of sites) $('#sites').add(new Option(name,key))
   $('#total').textContent = data.shots.length
-  $('#keyHint').textContent = '按数字键 1 – '+Math.min(9,data.shots.length)+' 切换'
+  $('#keyHint').textContent = data.shots.some(s => s.exterior) ? '1 – 8 机位 · 9 循环街景' : '按数字键 1 – '+Math.min(9,data.shots.length)+' 切换'
   $('main').hidden = false
   selectShot(data.shots.find(s=>'#'+s.key===location.hash) || data.shots[0])
   status()

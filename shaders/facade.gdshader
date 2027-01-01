@@ -95,7 +95,8 @@ void fragment(){
     } else if(kind==6){
         EMISSION=mix(c*.15,vec3(1.40,.012,.009),night);
     } else if(kind==24){
-        EMISSION=c*night*2.05;
+        EMISSION=c*night*2.25;
+        c=mix(vec3(.24,.31,.37),c,night);
         ROUGHNESS=.35;
     } else if(kind==25){
         float rim_color=smoothstep(6.,24.,local_pos.y);
@@ -127,6 +128,12 @@ void fragment(){
         c*=.77+.18*pane+.20*smoothstep(0.,68.,wp.y);
         if(tower){
             c*=.80+.24*rim+.12*hash(vec2(floor(coord.x),.7));
+            // Keep a single sky reflection across each curtain wall. Only
+            // the explicitly UV-mapped tower panes use this glass treatment.
+            vec3 ray=reflect(-normalize(CAMERA_POSITION_WORLD-wp),wn);
+            float sky=smoothstep(-.18,.49,ray.y);
+            c+=vec3(.043,.076,.108)*sky*(1.-night)*(.66+.34*rim);
+            METALLIC=.18;
         }
         if(kind==13 || kind==20) {
             c=mix(c*1.25,c*.69,rim);
@@ -137,7 +144,7 @@ void fragment(){
             }
         }
         EMISSION=night*mix(vec3(.009,.034,.068),vec3(.86,.47,.16),warm*rim)*step(abs(wn.y),.8)*(tower?.63:1.);
-        ROUGHNESS=.38;
+        ROUGHNESS=tower?.23:.38;
         SPECULAR=.38;
     } else if(kind==12){
         // Distant leaf noise rolls off before it can sparkle.

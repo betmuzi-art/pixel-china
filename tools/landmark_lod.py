@@ -51,6 +51,8 @@ def south(data):
     p = data['profile']
     mixc.towers(data)
     keep_large({'MixTowers'}, 4)
+    mixc.facades.wing(p, mixc.rear, mixc.setback, far=True)
+    mixc.facades.returns(p, mixc.setback, far=True)
     # Preserve the podium footprint, the main opening and the four roof heights.
     h = p['height']
     for u in range(p['start'], p['end']):

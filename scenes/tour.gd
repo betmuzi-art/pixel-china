@@ -7,6 +7,8 @@ var camera:Camera3D
 var walking:=false
 var dragging:=false
 var view_index:=0
+var exterior_index:=-1
+var orbit_limit:=PI
 var pivot:Vector3
 var arm:Vector3
 var orbit_yaw:=0.
@@ -47,7 +49,7 @@ func setup(scene:Node3D,lens:Camera3D) -> void:
     hud.hint(false)
     if not journal.notice.is_empty(): hud.notify(journal.notice)
 
-func bookmark(index: int) -> void:
+func bookmark(index: int, exterior: int = -1) -> void:
     hud.guide_open=false
     plaza.streets.avatar.visible_instance_count=0
     if walking:
@@ -56,19 +58,22 @@ func bookmark(index: int) -> void:
         hud.hint(false)
     dragging = false
     view_index = index
-    var site:int=plaza.city.metadata[index].site
+    exterior_index = exterior
+    var info:Dictionary=plaza.city.exteriors[exterior] if exterior>=0 else plaza.city.metadata[index]
+    var lens:Array=info.lens if exterior>=0 else plaza.VIEWS[index]
+    var site:int=info.site
     if site>=0:hud.map_panel.selected=site
-    hud.map_panel.start_override=plaza.city.metadata[index].get("start",{})
-    plaza._view(index)
-    var target: Vector3 = plaza.VIEWS[index][1]
-    pivot = target
-    pivot += (target-camera.position).normalized()*float(plaza.city.metadata[index].orbit)
+    hud.map_panel.start_override=info.get("start",{})
+    plaza.set_lens(lens)
+    orbit_limit=info.limit
+    pivot=lens[1]
+    pivot += (pivot-camera.position).normalized()*float(info.orbit)
     arm = camera.position-pivot
     orbit_pitch = 0.
     orbit_yaw = 0.
 
 func _rotate(delta: Vector2) -> void:
-    var limit:float=plaza.city.metadata[view_index].limit
+    var limit:=orbit_limit
     orbit_yaw = clampf(orbit_yaw-delta.x*.004,-limit,limit) if limit<PI else wrapf(orbit_yaw-delta.x*.004,-PI,PI)
     var base_angle := asin(arm.y/arm.length())
     var floor_angle := asin((1.9-pivot.y)/arm.length())
@@ -86,7 +91,8 @@ func enter_street() -> void:
     hud.guide_open=false
     dragging=false
     last_site=-1
-    motor.spawn(plaza.city.metadata[view_index].get("start",plaza.city.sites[hud.map_panel.selected]))
+    var start:Dictionary=hud.map_panel.start_override
+    motor.spawn(plaza.city.sites[hud.map_panel.selected] if start.is_empty() else start)
     plaza.landmarks.update_physics(body.position)
     hud.hint(true)
 
@@ -123,7 +129,13 @@ func _input(event:InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventKey and event.pressed and not event.echo:
         var key: Key = event.keycode
-        if key >= KEY_1 and key <= KEY_9 and key-KEY_1 < plaza.city.views.size():
+        if key==KEY_9 and not plaza.city.exteriors.is_empty():
+            var count:int=plaza.city.exteriors.size()
+            var step_index:int=(exterior_index+1)%count
+            var shot:Dictionary=plaza.city.exteriors[step_index]
+            bookmark(plaza.city.sites[shot.site].first_view,step_index)
+            hud.notify("%s    %d / %d    ·    9  下一处"%[shot.name,step_index+1,count])
+        elif key >= KEY_1 and key <= KEY_9 and key-KEY_1 < plaza.city.views.size():
             bookmark(key-KEY_1)
         elif key==KEY_T:
             plaza._set_hour(not plaza.evening)
@@ -155,11 +167,11 @@ func _unhandled_input(event: InputEvent) -> void:
         elif key==KEY_N: _next_destination()
         elif key==KEY_H: hud.toggle_help(walking)
         elif key==KEY_F or key==KEY_TAB:
-            if walking: bookmark(view_index)
+            if walking: bookmark(view_index,exterior_index)
             else: enter_street()
         elif key==KEY_ESCAPE:
             if hud.map_panel.expanded: hud.map_panel.toggle()
-            elif walking: bookmark(view_index)
+            elif walking: bookmark(view_index,exterior_index)
             else: bookmark(0)
         elif key==KEY_SPACE and walking and body.is_on_floor():
             body.velocity.y=5.1

@@ -1,0 +1,25 @@
+像素中国：石家庄 V0.3 · 万象城四塔和四面街景复测
+
+四塔改造后，实机窗口以前台模式运行。每段预热 45 帧，按实际经过时间测量 180 帧。
+15 段共 2700 帧，未使用固定时步。mixc 对应机位 6，未计入机位 9 的外景组。
+命令为 godot --path . --resolution 2560x1440 --script res://checks/performance.gd
+
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M4 (Apple9)
+
+Window (2560, 1440)  3D scale 1.0  MSAA 2x
+day / plaza   60.0 FPS  median 16.7 ms  p95 17.7 ms  max 17.8 ms
+day / orbit   60.0 FPS  median 16.7 ms  p95 17.6 ms  max 18.0 ms
+day / street  60.0 FPS  median 16.7 ms  p95 17.5 ms  max 17.9 ms
+day / mixc    60.0 FPS  median 16.7 ms  p95 17.5 ms  max 17.7 ms
+day / both    60.0 FPS  median 16.7 ms  p95 17.6 ms  max 17.8 ms
+dusk / plaza   59.3 FPS  median 16.8 ms  p95 17.9 ms  max 19.2 ms
+dusk / orbit   58.7 FPS  median 16.8 ms  p95 18.6 ms  max 20.8 ms
+dusk / street  60.0 FPS  median 16.7 ms  p95 17.4 ms  max 17.7 ms
+dusk / mixc    59.7 FPS  median 16.6 ms  p95 17.6 ms  max 33.9 ms
+dusk / both    60.0 FPS  median 16.7 ms  p95 17.2 ms  max 17.6 ms
+rain / plaza   55.1 FPS  median 17.8 ms  p95 20.0 ms  max 33.5 ms
+rain / orbit   55.8 FPS  median 17.6 ms  p95 19.5 ms  max 21.6 ms
+rain / street  60.0 FPS  median 16.7 ms  p95 17.0 ms  max 17.4 ms
+rain / mixc    60.0 FPS  median 16.7 ms  p95 17.6 ms  max 19.1 ms
+rain / both    60.0 FPS  median 16.7 ms  p95 17.1 ms  max 17.5 ms

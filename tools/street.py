@@ -22,6 +22,11 @@ def ground():
             for z0,z1 in [(-274,cz-r),(cz+r,322)]:
                 for a,b,c,d in layout.pavement((x0,z0,x1,z1)):
                     span(a,-.35,b,c,-.025,d,CEMENT,'Road')
+        # The two streets at the far edges of the block are scenery only.
+        # Continue the paving behind the southern curb, outside the playable area.
+        span(cx+r,-.35,322,236,-.025,369,CEMENT,'Road')
+    perimeter(layout.street['perimeter'],cx+r,cz+r)
+    with place(name='ZhongshanRoad'):
         # Local +X runs along each road. Paint and raised median rails stop at crossings.
         for ang in (0,90):
             with place(layout.traffic['center'][0],ROAD,layout.traffic['center'][1],ang):
@@ -81,6 +86,33 @@ def ground():
                     box(i*2,.33,0,.21,.66,.21,'606970')
                     box(i*2,.57,0,.224,.08,.224,'edd8ae')
                     box(i*2,.7,0,.245,.08,.245,'949d9d')
+
+def perimeter(data,west,north):
+    x,rx=data['liming']
+    z,rz=data['ziqiang']
+    with place(name='Perimeter'):
+        span(x-rx,-.19,north,x+rx,.005,z-rz,ASPHALT,'Road')
+        span(west,-.19,z-rz,236,.005,z+rz,ASPHALT,'Road')
+        for sign in (-1,1):
+            span(x+sign*.12-.055,.015,north+6,x+sign*.12+.055,.038,z-rz-6,OCHRE)
+            span(west+5,.015,z+sign*.14-.056,232,.038,z+sign*.14+.056,OCHRE)
+            for j in range(int((x-rx-west-14)/7)):
+                box(west+7+j*7,.026,z+sign*4.46,3.1,.03,.126,PAINT)
+            for j in range(10):
+                box(x+sign*(rx+2.78),.031,z+(j-4.5)*1.65,3.37,.031,.68,PAINT)
+            for j in range(12):
+                box(west+2.51,.033,z+(j-5.5)*1.39,3.75,.031,.62,PAINT)
+            span(x+sign*(rx+.24)-.16,-.15,north+2,x+sign*(rx+.24)+.16,.13,z-rz-1,CURB)
+            span(west+6,-.15,z+sign*(rz+.18)-.12,x-rx-6,.13,z+sign*(rz+.18)+.12,CURB)
+        for i in range(7):
+            box(x+(i-3)*1.4,.029,z-rz-2.7,.61,.024,3.53,PAINT)
+        for u in range(round(west)+9,round(x)-13,3):
+            box(u,.47,z,.13,.91,.13,IRON)
+            box(u+1.5,.87,z,3,.089,.125,IVORY)
+            box(u+1.5,.29,z,3,.089,.125,IVORY)
+            for k in range(1,6):box(u+.5*k,.58,z,.06,.57,.07,SILVER)
+    roadname(x-rx-1.7,z-rz-4,90,'黎明街','LIMING JIE')
+    roadname(west+9,z-rz-1.5,0,'自强路','ZIQIANG LU')
 
 def lightpole(x,z,a):
     with place(x,0,z,a,'StreetLights'):
@@ -223,12 +255,29 @@ def streetscape():
         tree(-78.5,z,rng.uniform(1.,1.3),False)
     # Secondary allees frame the long side elevations without crossing the plaza.
     for z in range(112,265,14):
-        tree(-22,z,rng.uniform(.89,1.22),False)
+        tree(-22,z+6 if z==182 else z,rng.uniform(.89,1.22),False)
     for x in range(55,128,13):
         tree(x,53,rng.uniform(.94,1.19),False)
     for x,z,a in layout.street['benches']: bench(x,z,a)
     for s in layout.street['signs']: roadname(*s)
     metro(*layout.street['subway'])
+
+def perimeter_props():
+    # Append to the existing prop pool so canopy variants in the core stay stable.
+    data=layout.street['perimeter']
+    x,rx=data['liming']
+    z,rz=data['ziqiang']
+    for i,along in enumerate(data['east_trees']):
+        tree(x-rx-2.15,along,1.03+(i%4)*.085,False)
+    for i,along in enumerate(data['south_trees']):
+        tree(along,z-rz-2.44,1.04+(i%3)*.13,False)
+    for along in range(270,306,9):
+        tree(-22,along,1.12,False)
+    for along in range(69,310,26):lightpole(x-rx-.91,along,90)
+    for along in range(-18,141,29):lightpole(along,z-rz-.91,0)
+    from life import bike
+    for i in range(14):
+        bike(x-rx-2.6,187+i*.92,72,('eca833','36889c','577689')[i%3])
 
 def highrise(x,z,w,d,floors,style):
     """Broad bands, office piers and voxel crowns for the receding skyline."""
@@ -277,22 +326,41 @@ TOWERS = [(-31,-164,25,30,21,4),(-89,-155,23,24,10,0),(-19,-197,19,19,15,2),(57,
               (-115,-117,32,25,15,1),(-92,-172,29,24,12,0),(0,-165,23,21,14,2),
               (31,-167,30,24,13,2),(80,-118,21,23,14,1),(79,-96,19,19,21,2),
               (103,-104,23,23,12,3),(130,-45,19,24,21,1),(146,-20,26,29,13,3),
-              (116,-96,22,20,19,0),(156,195,27,22,12,3),(-162,96,23,24,15,0),
-              (-138,-26,24,23,11,2),(-140,-7,21,22,8,0),(160,132,33,27,13,3)]
+              (116,-96,22,20,19,0),(175,195,27,22,12,3),(-162,96,23,24,15,0),
+              (-138,-26,24,23,11,2),(-140,-7,21,22,8,0),(176,132,33,27,13,3)]
 
 def background():
     for t in TOWERS:
         highrise(*t)
     with place(name='Haze'):
+        # Close the horizon behind the four-tower overlook. Leave the centre
+        # open so the distant ground never cuts across the below-grade court.
+        for x,z,w,d in [(595,0,450,1640),(-595,0,450,1640),(0,595,740,450),(0,-595,740,450)]:
+            box(x,-.56,z,w,.72,d,'788b94')
+        horizon=Random(117)
+        for east in (244,302,380,464):
+            for south in range(-178,450,33):
+                if abs(south-layout.traffic['center'][1])<18:continue
+                h=horizon.randrange(9,27)*3.3
+                x=east+horizon.uniform(-5,5)
+                z=south+horizon.uniform(-4,4)
+                w=horizon.randrange(17,31)
+                d=horizon.randrange(15,25)
+                box(x,h/2,z,w,h,d,horizon.choice(['697e8c','8a989d','728796']),'Far')
+                box(x,h+.97,z,w*.76,2.1,d*.7,'9ca9a9','Far')
+        for x in range(-122,223,27):
+            h=horizon.randrange(7,19)*3.3
+            box(x,h/2,423,22,h,23,'718695','Far')
         for j,height in enumerate((27,31,40,18,33,42,26,39,33)):
             box(224,height/2,-38+j*16,19,height,15,'6c879b','Windows')
         for j in range(5):
-            box(151+j*18,8.6,52,16,17.2,23,'8093a3','Windows')
+            box(166+j*18,8.6,52,16,17.2,23,'8093a3','Windows')
             box(128+j*18,8.,-5,16,16.,18,'71899b','Windows')
         # Close the southern horizon with individually stepped urban blocks.
         for i,h in enumerate([27,42,37,56,32,26,49,23,34,41,25,36]):
             x=-165+20*i
-            box(x,h*.5,218 if x<-60 else 336,19,h,22,'738599','Windows')
+            if abs(x-layout.traffic['center'][0])<24:continue
+            box(x,h*.5,218 if x<-60 else 390,19,h,22,'738599','Windows')
         for j,h in enumerate((24,31,33,40)):
             box(-126,h*.5,119+j*24,26,h,22,'697f91','Windows')
 
@@ -305,7 +373,8 @@ def background():
             if abs(191*cos(theta)+59)<27 or abs(191*sin(theta)-24)<26: continue
             h=rng.randint(11,52)
             x,z=191*cos(theta),191*sin(theta)
-            if z>40 and -45<x<150:z+=330-z
+            if z>40 and -45<x<150:z=362
+            elif z>40 and 150<=x<172:x=172
             if -64<x<67 and z<-100:z-=74
             box(x,h/2,z,rng.randrange(12,25),h,rng.randrange(15,33),
                 rng.choice(['7f91a1','a4aeb4','7290a5']),'Windows')
