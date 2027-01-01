@@ -43,7 +43,7 @@
 - 玩家到访以入口距离判定。切换机位不会自动打卡。存档位于 `pixel-china` 用户目录下的 `user://visits-v1.json`，当前只保存地标首次到访时间。
 - 当前开放一个路口的户外街区。人车按预设路线活动，小地图提供步行指引。驾驶、进入商场和在店内消费等互动尚未实现。方块仅作为美术风格，已取消建造系统。
 
-[后续开发方向](docs/ROADMAP.md) ｜ [架构说明](docs/ARCHITECTURE.md) ｜ [地图数据格式](docs/WORLD_FORMAT.md) ｜ [本机测试记录](views/performance-v03.txt)
+[后续开发方向](docs/ROADMAP.md) ｜ [架构说明](docs/ARCHITECTURE.md) ｜ [地图数据格式](docs/WORLD_FORMAT.md) ｜ [建筑比例规范](docs/BUILDING_SCALE.md) ｜ [本机测试记录](views/performance-v03.txt)
 
 ## 运行检查
 
@@ -51,6 +51,8 @@
 
 ```sh
 godot --headless --path . --import
+python3 tools/check_building_scale.py
+python3 checks/test_building_scale.py
 python3 checks/test_city.py
 python3 checks/test_surfaces.py
 godot --headless --path . --script res://checks/verify.gd
@@ -65,6 +67,12 @@ godot --path . --resolution 2560x1440 -- --stills
 
 如果需要重建模型，在这台 Mac 上运行 `python3 tools/build.py` 后重新导入。生成器使用 NumPy、Pillow、系统黑体和 Arial。成品 GLB 已随项目提供。截图和录屏用游戏引擎输出。
 
+新增地标时按[建筑比例规范](docs/BUILDING_SCALE.md)填写现实尺寸。构建结束和运行 `checks/test_city.py` 时都会检查已注册的地标。单独运行 `python3 tools/check_building_scale.py` 可查看每栋楼的成品尺寸、参考值和占比，只需 Python 标准库。
+
 ## 建筑参考
 
-万象城的弧形裙楼、玻璃中庭和三座塔楼参照[杰恩设计项目实景](https://www.jaid.cn/project/business/shopping/126.html?category=5)与[街景照片](https://www.sohu.com/a/519900139_121106842)，路口方位参考[万象城场地资料](https://www.hbscw.com/nd.jsp?id=137)。新百广场参照[国际在线](https://hebei.cri.cn/2021-12-19/5c43fa9c-825d-9380-ff3c-37374f7ce911.html)和[凤凰网河北](https://hebei.ifeng.com/c/8CEG7Vu592G)的照片。场景采用游戏化比例，广告画面、部分店名、广场布局和周边楼群均有艺术调整，没有贴用实景照片。
+万象城的弧形裙楼、玻璃中庭参照[杰恩设计项目实景](https://www.jaid.cn/project/business/shopping/126.html?category=5)与[街景照片](https://www.sohu.com/a/519900139_121106842)，路口方位参考[万象城场地资料](https://www.hbscw.com/nd.jsp?id=137)。新百广场参照[国际在线](https://hebei.cri.cn/2021-12-19/5c43fa9c-825d-9380-ff3c-37374f7ce911.html)和[凤凰网河北](https://hebei.ifeng.com/c/8CEG7Vu592G)的照片。
+
+建筑按米建模，入口与过街路线保留原位。万象城以[天华设计作品集](https://www.dcbbs.com/p-180171.html)中的四座约 140 米塔楼为参考，游戏里两座公寓高 132、134 米，两座写字楼高 140、138 米，均从地面量至屋顶设备层顶部。新百主楼宽 72 米，进深 120 米，保留转角屏和玻璃电梯塔。
+
+按主体平面轮廓估算，万象城裙楼约 29,076 平方米，新百主楼约 8,554 平方米，分别约为 OpenStreetMap 的[万象城](https://www.openstreetmap.org/way/593853526)和[新百广场](https://www.openstreetmap.org/way/953325327)轮廓面积的 94% 和 99%。新百主楼面积不含东翼和电梯塔。各塔位置和高度、广告、部分店名、广场及周边楼群均有艺术调整。

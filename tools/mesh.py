@@ -44,12 +44,12 @@ def rgb(value):
 def mix(a,b,v):
     return ''.join('%02x'%round(x+(y-x)*v) for x,y in zip(rgb(a),rgb(b)))
 
-def box(x,y,z,w,h,d,color,mat='Solid'):
+def box(x,y,z,w,h,d,color,mat='Solid',*,window_grid=()):
     if min(w,h,d) < .00001: return
     a,b = rot
     cx = origin[0]+x*a+z*b
     cz = origin[2]-x*b+z*a
-    groups.setdefault((section,mat),[]).append((cx,y+origin[1],cz,w,h,d,a,b,*rgb(color)))
+    groups.setdefault((section,mat),[]).append((cx,y+origin[1],cz,w,h,d,a,b,*rgb(color),*window_grid))
 
 def span(x0,y0,z0,x1,y1,z1,c,m='Solid'):
     box((x0+x1)/2,(y0+y1)/2,(z0+z1)/2,x1-x0,y1-y0,z1-z0,c,m)
@@ -124,7 +124,14 @@ def save(filename):
         attrs={'POSITION':accessor(p.reshape(-1,3)[mask],'VEC3',bounds=True),
                'NORMAL':accessor(normal.reshape(-1,3)[mask],'VEC3'),
                'COLOR_0':accessor(cols[mask],'VEC3')}
-        if A.shape[1]>11:
+        if A.shape[1]==14:
+            # Window counts along local X/Y/Z. Face-local coordinates keep
+            # the glowing panes aligned with the mullions after rotation.
+            grid=(faces+1)*.5*A[:,None,11:14]
+            across=np.where(abs(normals[:,0])>.5,grid[:,:,2],grid[:,:,0])
+            uv=np.stack((across,grid[:,:,1]),axis=2).reshape(-1,2)
+            attrs['TEXCOORD_0']=accessor(uv[mask],'VEC2')
+        elif A.shape[1]==13:
             tags=np.repeat(A[:,11:13],24,axis=0).astype('f')
             attrs['TEXCOORD_0']=accessor(tags[mask],'VEC2')
         k=len(root['nodes'])

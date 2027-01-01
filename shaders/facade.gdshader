@@ -102,11 +102,17 @@ void fragment(){
         c*=.11;
         SPECULAR=0.;
     } else if(kind==11 || kind==13 || kind==20){
-        vec2 coord=p*vec2(.355,.333);
+        // Tower UVs count bays and floors. Other buildings retain the street grid.
+        bool tower=kind==11 && UV.y>0.;
+        vec2 coord=tower ? UV : p*vec2(.355,.333);
+        if(tower) coord.x+=dot(round(wn.xz*100.),vec2(13.,7.));
         float pane=hash(floor(coord));
-        float rim=step(.11,fract(coord.x))*step(.17,fract(coord.y));
+        float rim=step(.11,fract(coord.x))*step(tower?.24:.17,fract(coord.y));
         float warm=step(.76,pane);
         c*=.77+.18*pane+.20*smoothstep(0.,68.,wp.y);
+        if(tower){
+            c*=.80+.24*rim+.12*hash(vec2(floor(coord.x),.7));
+        }
         if(kind==13 || kind==20) {
             c=mix(c*1.25,c*.69,rim);
             if(kind==20){
@@ -115,7 +121,7 @@ void fragment(){
                 rim*=1.-band;
             }
         }
-        EMISSION=night*mix(vec3(.009,.034,.068),vec3(.86,.47,.16),warm*rim);
+        EMISSION=night*mix(vec3(.009,.034,.068),vec3(.86,.47,.16),warm*rim)*step(abs(wn.y),.8);
         ROUGHNESS=.38;
         SPECULAR=.38;
     } else if(kind==12){

@@ -4,6 +4,7 @@ extends RefCounted
 const OFFSET:=Vector2i(214,188)
 const EXTENT:=Vector2i(420,400)
 const DISTRICT=preload("res://assets/district.json")
+const Map=preload("res://world/city_map.gd")
 var page:Image
 var color:Dictionary
 var night:bool
@@ -169,17 +170,18 @@ func _mall(site:Dictionary):
     if data.has("quarter_circle"):
         var a:Dictionary=data.quarter_circle
         var start:float=a.x-a.radius
-        corners.append_array([Vector2(start,-70),Vector2(36,-70),Vector2(36,0),Vector2(a.x,0)])
+        corners.append_array([Vector2(start,-a.back),Vector2(a.right,-a.back),
+            Vector2(a.right,a.z+a.radius),Vector2(a.x,a.z+a.radius)])
         for k in range(1,13):
             var rad:=k*PI/24.
             corners.append(Vector2(a.x-sin(rad)*a.radius,a.z+cos(rad)*a.radius))
     elif data.has("profile"):
         var q:Dictionary=data.profile
-        corners.append(Vector2(q.start,-q.back))
+        corners.append(Vector2(q.start,-Map.profile_depths(q,q.start).y))
         for x in range(int(q.start),int(q.end)+1,2):
-            var depth:float=q.curve*x*x+q.flare*maxf(0.,absf(x)-q.flare_start)
-            corners.append(Vector2(x,-depth))
-        corners.append(Vector2(q.end,-q.back))
+            corners.append(Vector2(x,-Map.profile_depths(q,x).x))
+        corners.append(Vector2(q.end,-Map.profile_depths(q,q.end).y))
+        if q.has("rear_corner"):corners.append(Vector2(q.rear_corner,-q.back))
     else:
         for b in data.get("boxes",[]):
             var local:Vector3=site.transform*Vector3(b[0],0,b[2])
@@ -200,6 +202,11 @@ func _mall(site:Dictionary):
     var x:=roundi(site.entry.x)
     var z:=roundi(site.entry.z)
     if north:
+        _block(x+18,z-106,21,33,"blue","glass","shine")
+        for j in range(7):
+            _r(x+19,z-103+j*4,19,1,"shine")
+        for j in range(5):
+            _block(x+48,z-103+j*7,8,6,"slate","roof","pearl")
         _block(x+7,z-44,43,29,"blue","glass","shine")
         _block(x+13,z-38,31,14,"blue","slate","shine")
         for i in range(7):
@@ -243,10 +250,14 @@ func _mall(site:Dictionary):
             _r(x+30+k*5,z-23,4,1,"coral")
     else:
         # Compact blue-glass crowns over the fan-shaped bronze podium.
-        _r(x+2,z+1,52,26,"ochre")
-        _r(x+2,z,52,24,"pearl")
-        _r(x+1,z+2,54,20,"roof")
-        for p in [[0,7,14,22],[16,2,15,25],[33,5,15,21]]:
+        var towers:Array=data.get("towers",[])
+        var span:=towers.size()*16
+        _r(x+2,z+1,span,26,"ochre")
+        _r(x+2,z,span,24,"pearl")
+        _r(x+1,z+2,span+2,20,"roof")
+        for index in range(towers.size()):
+            var h:=roundi((towers[index].height-data.profile.height)*.22)
+            var p:=[index*16,29-h,14,h]
             var u:int=x+p[0]
             var v:int=z+p[1]
             _r(u+2,v+3,p[2],p[3],"ochre")
@@ -273,8 +284,8 @@ func _mall(site:Dictionary):
         _r(x+7,z-9,3,3,"warm")
         _r(x+3,z-6,6,1,"shine")
         for i in range(4):
-            _r(x+55,z+5+i*4,9,2,"ochre")
-            _r(x+55,z+4+i*4,9,1,"pearl")
+            _r(x+span+4,z+5+i*4,9,2,"ochre")
+            _r(x+span+4,z+4+i*4,9,1,"pearl")
         for i in range(3):
             _block(x+2+i*18,z+34,15,11,"roofside","roof","pearl")
         _r(x+1,z+31,52,1,"ochre")

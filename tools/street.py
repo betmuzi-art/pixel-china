@@ -11,14 +11,14 @@ ROAD=-.15
 
 def ground():
     with place(name='ZhongshanRoad'):
-        box(0,-.40,0,550,.42,550,'7c9498')
+        box(0,-.40,0,660,.42,660,'7c9498')
         cx,cz=layout.traffic['center']
         r=layout.traffic['road_half_width']
-        box(cx,-.26,0,2*r,.22,500,ASPHALT,'Road')
+        box(cx,-.26,0,2*r,.22,644,ASPHALT,'Road')
         for a,b in [(-236,cx-r),(cx+r,236)]:
             span(a,-.26,cz-r,b,ROAD,cz+r,ASPHALT,'Road')
         for x0,x1 in [(-236,cx-r),(cx+r,236)]:
-            for z0,z1 in [(-230,cz-r),(cz+r,230)]:
+            for z0,z1 in [(-274,cz-r),(cz+r,322)]:
                 span(x0,-.35,z0,x1,-.025,z1,CEMENT,'Road')
         # Local +X runs along each road. Paint and raised median rails stop at crossings.
         for ang in (0,90):
@@ -218,6 +218,13 @@ def streetscape():
         tree(-31+j*8.5,43,rng.uniform(.82,1.21),False)
     for x,z in [(-83,52),(-79,59),(-101,45),(-92,49),(-84,45)]:
         tree(x,z,1.3,False)
+    # Continue the planted avenues past the two newly exposed side elevations.
+    for z in range(-78,-121,-7):
+        tree(-41.3,z,rng.uniform(.92,1.12),False)
+    for j in range(19):
+        z=70+j*9
+        if z>101:tree(-41.5,z,rng.uniform(.95,1.18),False)
+        tree(-78.5,z,rng.uniform(1.,1.3),False)
     for x,z,a in layout.street['benches']: bench(x,z,a)
     for s in layout.street['signs']: roadname(*s)
     metro(*layout.street['subway'])
@@ -265,12 +272,12 @@ def highrise(x,z,w,d,floors,style):
                 box(edge*(w/2-.4),h+2,0,.84,4,d+.51,pale)
                 box(edge*(w/2-.4),h+4.25,0,.38,.52,.38,'fc7564','Rim')
 
-TOWERS = [(-31,-141,25,30,21,4),(-89,-155,23,24,10,0),(-19,-175,19,19,15,2),(-29,-88,20,23,12,0),(-94,-65,25,26,9,2),
-              (-115,-117,32,25,15,1),(-92,-172,29,24,12,0),(-6,-122,23,21,14,2),
-              (24,-104,30,24,13,2),(53,-80,21,23,14,1),(72,-65,19,19,21,2),
-              (88,-52,23,23,12,3),(114,-25,23,24,21,1),(137,-20,26,29,13,3),
-              (107,-94,22,20,19,0),(20,167,27,22,12,3),(-162,96,23,24,15,0),
-              (-138,-26,24,23,11,2),(-140,-7,21,22,8,0),(105,132,33,27,13,3)]
+TOWERS = [(-31,-141,25,30,21,4),(-89,-155,23,24,10,0),(-19,-175,19,19,15,2),(47,-92,15,23,12,0),(-94,-65,25,26,9,2),
+              (-115,-117,32,25,15,1),(-92,-172,29,24,12,0),(0,-142,23,21,14,2),
+              (31,-137,30,24,13,2),(70,-96,21,23,14,1),(70,-72,19,19,21,2),
+              (95,-72,23,23,12,3),(116,-25,19,24,21,1),(146,-20,26,29,13,3),
+              (116,-96,22,20,19,0),(129,195,27,22,12,3),(-162,96,23,24,15,0),
+              (-138,-26,24,23,11,2),(-140,-7,21,22,8,0),(129,132,33,27,13,3)]
 
 def background():
     for t in TOWERS:
@@ -283,22 +290,22 @@ def background():
             box(122+j*18,8.,-5,16,16.,18,'71899b','Windows')
         # Close the southern horizon with individually stepped urban blocks.
         for i,h in enumerate([27,42,37,56,32,26,49,23,34,41,25,36]):
-            box(-165+20*i,h*.5,218,19,h,22,'738599','Windows')
-        for x in (-99,-24):
-            for j,h in enumerate((24,31,33,40)):
-                if x>-50 and j<3:continue
-                box(x,h*.5,114+j*24,26,h,22,'697f91','Windows')
+            x=-165+20*i
+            box(x,h*.5,218 if x<-60 else 302,19,h,22,'738599','Windows')
+        for j,h in enumerate((24,31,33,40)):
+            box(-126,h*.5,119+j*24,26,h,22,'697f91','Windows')
 
         for i,h in enumerate([21,31,23,29,40,34,23,46,37]):
             box(-122+i*16,h/2,-258,15,h,12,'7d939e','Windows')
-        for x in [-82,-35]:
-            for i in range(6):
-                box(x,4.6,-81-i*18,15,9.2,16,'929fa9','Windows')
+        for i in range(6):
+            box(-82,4.6,-81-i*18,15,9.2,16,'929fa9','Windows')
         for a in range(48):
             theta=a*pi/24.
             if abs(191*cos(theta)+59)<27 or abs(191*sin(theta)-24)<26: continue
             h=rng.randint(11,52)
-            box(191*cos(theta),h/2,191*sin(theta),rng.randrange(12,25),h,rng.randrange(15,33),
+            x,z=191*cos(theta),191*sin(theta)
+            if z>40 and -45<x<110:z+=143
+            box(x,h/2,z,rng.randrange(12,25),h,rng.randrange(15,33),
                 rng.choice(['7f91a1','a4aeb4','7290a5']),'Windows')
 
 def build():

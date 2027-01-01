@@ -1,4 +1,4 @@
-"""A stepped champagne-metal podium, a tall lantern entrance and three towers."""
+"""A stepped champagne-metal podium, a lantern entrance and four towers."""
 from mesh import *
 from random import Random
 from math import sin, cos, pi
@@ -11,15 +11,23 @@ SLATE='263647'
 GLAZE='45708b'
 
 def setback(u,profile):
-    return round(2*(profile['curve']*u*u+profile['flare']*max(abs(u)-profile['flare_start'],0)))*.5
+    # In this diagonal local frame a slope of one follows the street grid.
+    r=min(abs(u),profile['straight_from'])
+    return round(2*(profile['curve']*r*r+profile['flare']*max(r-profile['flare_start'],0)+abs(u)-r))*.5
+
+def rear(u,profile):
+    return profile['back']-abs(u-profile['rear_corner'])
 
 def podium(profile):
+    h=profile['height']
     for index in range(profile['start'],profile['end']):
         x=index+.5
         d=setback(x,profile)
+        back=rear(x,profile)
         with place(x,0,-d,0,'MixFacade'):
             # Each horizontal course has its own height range across the bend.
-            span(-.5,.0,d-profile['back'],.5,27.85,-1.10,SLATE)
+            span(-.5,0,d-back,.5,h-.2,-1.10,SLATE)
+            span(-.5,h-.2,d-back,.5,h,-1.10,'928b84')
             stone=rng.choice(['d8c9b7','d8c7b1','d4c3ae','dfcdb4'])
             box(0,3.5,-.57,1,7.,1.28,rng.choice(['5e8799','5b8092','557988']),'Glass')
             if index%2==0:
@@ -48,7 +56,7 @@ def podium(profile):
             y=round(line*2)*.5
             box(0,y,.54,1,1.24,1.04,EDGE)
             box(0,y+.55,1.12,1,.19,.19,CHAMPAGNE,'Light')
-            if index>-64:
+            if index>profile['start']:
                 prev=abs(x-1)
                 last=8.1+min(12.,max(0.,(prev-41.)*1.35)) if x<0 else 8.1+min(16.,max(0.,(19.-prev)*2.45))+min(9.,max(0.,(prev-48.)*1.56))
                 last=round(last*2.)/2.
@@ -83,14 +91,31 @@ def podium(profile):
             box(x,2.33,3.4,.36,4.66,.36,EDGE)
             box(x,2.4,3.63,.16,4.5,.095,CHAMPAGNE,'Rim')
         box(0,.035,2,10,.07,3.72,'8f4938')
-    # Roof, perimeter and service edge.
+    # The two back walls meet at the block's southeast corner. Continuous
+    # cladding covers the half-metre steps left by the diagonal strips.
     with place(name='MixRoof'):
-        box(0,27.97,-57,96,.15,38,'968b80')
-        for s in [-1,1]:
-            box(s*63.96,13.9,-63.75,.24,27.8,36.5,'9c9188')
-        for x in range(-58,64,12):
-            box(x,14,-82.18,11.75,28,.45,'918a83')
-            for y in (3,11,19,25):box(x,y,-82.49,11.68,.92,.24,'425b6f','Windows')
+        for side,end in [(-1,profile['start']),(1,profile['end'])]:
+            center=(profile['rear_corner']+end)/2
+            length=abs(end-profile['rear_corner'])*math.sqrt(2)
+            with place(center,0,-rear(center,profile),side*135):
+                box(0,h/2,.02,length,h,1.02,'9c9188')
+                box(0,h+.27,.05,length+.4,.54,1.28,CREAM)
+                bays=round(length/10)
+                for j in range(bays):
+                    u=length*((j+.5)/bays-.5)
+                    for y in (3.5,10,16,22):
+                        box(u,y,.55,length/bays-.65,1.54,.18,'425b6f','Windows')
+                    box(u,h-.25,.58,length/bays-.15,.10,.16,CHAMPAGNE,'Rim')
+            depth=rear(end,profile)-setback(end,profile)
+            box(end,h/2,-rear(end,profile)+depth/2,.24,h,depth+1,'9c9188')
+        # Skylights follow the long mall gallery between the two pairs of towers.
+        for x,z in [(2,-115),(42,-161),(70,-189)]:
+            with place(x,h,z,-45):
+                box(0,.5,0,16,1,25,'746f6b')
+                for j in range(6):
+                    for i in (-1,1):
+                        box(i*3.8,1.12,4*j-10,7.23,.24,3.7,'627e8d','Glass')
+                for i in (-1,1):box(i*7.8,1.15,0,.33,.32,25,CREAM)
 
 def mixmark():
     with place(10.25,16.4,-.32,0,'MixLogotype'):
@@ -158,31 +183,80 @@ def galleries(profile):
         box(0,0,-2.,9.45,4.0,5.18,'776254','Bronze')
         lettering('C I N E M A',0,0,.72,7.2,1.15,IVORY,'Light',font=LATIN,px=17)
         box(0,-1.15,.66,6.2,.13,.1,'69d6ea','Light')
+    # Side elevations run parallel to the roads past the curved entrance.
+    # Recessed blue bays, bronze fins and warm shop canopies break up long runs.
+    for u in (-79,78,119):
+        with place(u,0,-setback(u,profile),45 if u>0 else -45,'MixGallery'):
+            box(0,11.9,.43,16.8,23.8,1.56,SLATE)
+            box(0,12,1.24,15.6,23,.22,'3b6676','Glass')
+            for i in range(-5,6):
+                box(i*1.5,12,1.52,.22,23.2,.48,CREAM)
+            for y in (5.3,10,14.6,19.2,23.6):
+                box(0,y,1.47,16,.27,.37,'ae906b','Bronze')
+            box(0,4.7,2.23,17.6,.56,3.56,EDGE)
+            box(0,4.73,4.07,17.65,.2,.15,CHAMPAGNE,'Light')
+            box(0,6.5,1.93,10.4,2.45,.60,'273742')
+            lettering('万 象 城',0,6.52,2.32,6.89,1.35,IVORY,'Light',px=22)
+    for u in (65,91,103,132,143):
+        with place(u,0,-setback(u,profile),45,'MixGallery'):
+            box(0,4.78,1.2,13.32,.54,2.6,'5b473b')
+            box(0,4.78,2.54,13.36,.105,.14,'ffcd8f','Rim')
+            for i in (-1,1):
+                box(i*6.24,11.51,.77,.55,9.48,.60,COPPER,'Bronze')
+                box(i*6.24,11.51,1.12,.16,9.48,.14,CHAMPAGNE,'Rim')
+            box(0,11.62,.64,11.7,6.85,.8,'635549','Bronze')
+            for k in range(7):
+                box((k-3)*1.55,11.62,1.17,1.42,6.5,.47,'44667b','Windows')
 
-def towers():
-    for i,(x,z,w,d,top) in enumerate([(-34,-48,23,19,66),(-2,-51,22,22,72),(35,-52,27,21,68)]):
-        with place(x,0,z,[12,-23,-12][i],'MixTowers'):
-            box(0,(top+28)/2,0,w,top-28,d,['3d5870','405c72','233f5a'][i],'Windows')
-            if i<2:
-                for u in (-w*.5+1.4,w*.5-1.4):
-                    box(u,(top+27)/2,d*.5+.44,1.65,top-29,.42,'71869a')
-                    box(u-.48,(top+27)/2,d*.5+.68,.13,top-29,.13,'c4d8d7')
-            for j in range(29,top-2,3):
-                box(0,j,0,w+.44,.67 if i<2 else .24,d+.44,'9cb2bc' if i<2 else '8399ab')
-                if i<2:
-                    for u in (-1,1): box(u*(w/2-1.54),j+1.31,d*.5+.15,2.75,2.22,.38,'50667b')
-            for k in range(1,int(w/2)):
-                u=2*k-w*.5
-                box(u,(top+26)/2,d*.5+.29,.13 if i<2 else .075,top-30,.26,'7391a6')
-            for sign in (-1,1):
-                box(sign*(w*.5-.18),(top+28)/2,0,.68,top-28,d+.69,'7c99aa')
-                for k in range(1,int(d/3)):
-                    box(sign*(w/2+.225),(top+26)/2,k*3-d/2,.21,top-30,.28,'587489')
-            box(0,top-.7,0,w+.66,1.55,d+.58,SLATE)
-            box(0,top+.17,0,w+.80,.18,d+.72,'d8e1e0','Rim')
-            box(0,top+.85,0,w*.82,1.29,d*.78,'52697d')
+def towers(data):
+    base=data['profile']['height']
+    for i,t in enumerate(data['towers']):
+        x,z=t['center']
+        w,d=t['size']
+        apartment=t['use']=='apartment'
+        # Heights are measured from the pavement to the top of the plant screen.
+        roof=t['height']
+        top=roof-4
+        mid=(top+base)/2
+        rise=top-base
+        pitch=rise/t['floors']
+        with place(x,0,z,t['yaw'],'MixTowers'):
+            glass=['3d5870','405c72','233f5a','2d4f68'][i]
+            box(0,mid,0,w,rise,d,glass,'Windows',
+                window_grid=(round(w/2),t['floors'],round(d/3)))
+            for j in range(t['floors']):
+                y=base+j*pitch
+                box(0,y+.35,0,w+.44,.65 if apartment else .28,d+.44,
+                    '9cb2bc' if apartment else '7995a7')
+                if apartment:
+                    for side in (-1,1):
+                        box(side*(w/2-2.2),y+pitch*.57,d*.5+.15,3.25,pitch-.94,.38,'50667b')
+                elif j in (0,t['floors']//2):
+                    box(0,y+.92,0,w+.54,.81,d+.54,'364f61')
+                    box(0,y+1.4,0,w+.60,.12,d+.60,CHAMPAGNE,'Rim')
+            # Continuous fins and recessed piers keep the faces legible from the junction.
+            for side in (-1,1):
+                if apartment:
+                    u=side*(w*.5-2.2)
+                    box(u,mid-.85,d*.5+.5,1.65,rise-1.7,.42,'71869a')
+                    box(u-.48,mid-.85,d*.5+.73,.13,rise-1.7,.13,'c4d8d7')
+                for k in range(1,round(w/2)):
+                    u=w*(k/round(w/2)-.5)
+                    box(u,mid-.85,side*(d*.5+.29),.14 if apartment else .10,rise-1.7,.26,'7391a6')
+                for end in (-1,1):
+                    box(side*(w*.5-.18),mid,end*d*.5,.82,rise,.92,'91aabb')
+                for k in range(1,round(d/3)):
+                    box(side*(w/2+.225),mid-.85,d*(k/round(d/3)-.5),.24,rise-1.7,.31,'68849a')
+            # Shadow band, illuminated cornice and stepped rooftop mechanical enclosure.
+            box(0,top-.75,0,w+.84,1.64,d+1.02,SLATE)
+            box(0,top+.19,0,w+1,.22,d+1.18,'d8e1e0','Rim')
+            box(0,top+1.33,0,w*.89,2.06,d*.88,'52697d')
+            for j in range(3):
+                box(0,top+.68+j*.51,0,w*.89+.14,.19,d*.88+.14,'344f66')
+            box(0,top+2.5,0,w*.90,.28,d*.9,'a7bec7')
+            box(0,top+3.32,0,w*.57,1.36,d*.56,'667f91')
             if i==0:
-                with place(-2,top-2,d*.5+.69):
+                with place(-2,top-2,d*.5+.98):
                     box(.0,.0,-.23,17.55,3.6,.72,'283845')
                     lettering('I',-6.93,0,.26,.59,2.17,IVORY,'Light',font=HEAVY,px=20)
                     for j,row in enumerate(['01100110','11111111','11111111','01111110','00111100','00011000']):
@@ -190,7 +264,7 @@ def towers():
                             if c=='1':box(-4.50+(k-3.5)*.365,(2.5-j)*.365,.3,.365,.365,.25,'ff383e','Light')
                     lettering('万象城',2.48,0,.3,8.79,2.14,'ffefce','Light',px=32,depth=.32)
             elif i==2:
-                lettering('M I X C',5,top-1.22,d*.5+.44,8.7,1.39,'ffebbd','Light',font=HEAVY,px=16,depth=.25)
+                lettering('M I X C',5,top-1.63,d*.5+.76,12.5,1.88,'ffebbd','Light',font=HEAVY,px=16,depth=.25)
 
 def plaza_details(profile):
     with place(name='MixTerrace'):
@@ -225,12 +299,13 @@ def plaza_details(profile):
 
 def build():
     rng.seed(108)
-    profile=json.loads((ROOT/'data/landmarks/mixc.json').read_text())['profile']
+    data=json.loads((ROOT/'data/landmarks/mixc.json').read_text())
+    profile=data['profile']
     podium(profile)
     mixmark()
     mural()
     galleries(profile)
-    towers()
+    towers(data)
     plaza_details(profile)
     save('mixc.glb')
 

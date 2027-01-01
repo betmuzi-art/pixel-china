@@ -1,4 +1,6 @@
 """Regression checks for the overlapping coloured faces seen during a camera pan."""
+import json
+import math
 import sys
 import unittest
 from collections import defaultdict
@@ -7,8 +9,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import street
 import xinbai
+import mixc
 import district
-from mesh import groups
+from mesh import ROOT, groups
 
 
 class SurfaceTests(unittest.TestCase):
@@ -62,6 +65,54 @@ class SurfaceTests(unittest.TestCase):
     def test_stepped_office(self):
         street.highrise(-31, -141, 25, 30, 21, 4)
         self.check_visible_planes("Skyline", {"Solid", "Windows"}, 0)
+
+    def test_mall_footprints(self):
+        data=json.loads((ROOT/'data/landmarks/mixc.json').read_text())
+        policy=json.loads((ROOT/'data/building_scale.json').read_text())
+        low,high=policy['footprint_ratio']
+        p=data['profile']
+        area=0
+        edges=[]
+        yaw=math.radians(data['yaw'])
+        ox,_,oz=data['origin']
+        for i in range(p['start'],p['end']):
+            near,far=mixc.setback(i+.5,p),mixc.rear(i+.5,p)
+            self.assertGreater(far,near)
+            area+=far-near
+            for x in (i,i+1):
+                for depth in (near,far):
+                    edges.append((ox+x*math.cos(yaw)-depth*math.sin(yaw),
+                                  oz-x*math.sin(yaw)-depth*math.cos(yaw)))
+        self.assertTrue(low <= area/data['scale_reference']['footprint_m2'] <= high, area)
+        a=xinbai.PLAN
+        left=a['x']-a['radius']
+        front=a['z']+a['radius']
+        north_area=(a['right']-left)*(a['back']+front)-(1-math.pi/4)*a['radius']**2
+        north=json.loads((ROOT/'data/landmarks/xinbai.json').read_text())
+        self.assertTrue(low <= north_area/north['scale_reference']['footprint_m2'] <= high, north_area)
+        # All four corners of each rotated tower must rest on the podium.
+        for t in data['towers']:
+            angle=math.radians(t['yaw'])
+            w,d=t['size']
+            for dx in (-w/2,w/2):
+                for dz in (-d/2,d/2):
+                    x=t['center'][0]+dx*math.cos(angle)+dz*math.sin(angle)
+                    depth=-t['center'][1]+dx*math.sin(angle)-dz*math.cos(angle)
+                    self.assertTrue(p['start']<x<p['end'])
+                    self.assertTrue(mixc.setback(x,p)<depth<mixc.rear(x,p),t)
+        # Leave clear lots around both main roofs, including far silhouettes.
+        xs,zs=zip(*edges)
+        lots=[(min(xs),min(zs),max(xs),max(zs)),(left,-a['back'],a['right'],front)]
+        street.rng.seed(139)
+        street.ground()
+        street.streetscape()
+        street.background()
+        for (part,_),blocks in groups.items():
+            if part not in ('Skyline','Haze'):continue
+            for x,_,z,w,_,d,*_ in blocks:
+                for left,north,right,south in lots:
+                    self.assertTrue(x+w/2<=left or x-w/2>=right or z+d/2<=north or z-d/2>=south,
+                                    (part,x,z,w,d))
 
 
 if __name__ == "__main__":

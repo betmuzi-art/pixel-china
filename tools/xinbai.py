@@ -8,12 +8,12 @@ rng = Random(531)
 GLASS = ['477f95','416f8e','6899a9','50839b','55899f','5f94ae']
 WHITE='f2efdf'
 RED='cf2531'
-R=20
+PLAN=json.loads((ROOT/'data/landmarks/xinbai.json').read_text())['quarter_circle']
 
 def contour():
     """Quarter-circle corner expressed as a staircase of half-metre treads."""
-    for i in range(200):
-        z=-70+i*.25
+    for i in range((PLAN['back']+PLAN['z'])*4):
+        z=-PLAN['back']+i*.25
         yield -36,z+.125,-90,z+.125+20-pi*5
     x,z=-20,0
     while x<0 or z<20:
@@ -33,8 +33,9 @@ def bottom(s):
 
 def facade():
     # The podium has a continuous blue-glass core behind both the flanks and the bends.
+    back=PLAN['back']
     with place(name='Atrium'):
-        span(-35.05,0,-69.85,35.9,33.28,-20.0,'426173')
+        span(-35.05,0,-back+.15,35.9,33.28,-20.0,'426173')
         span(-16,0,-20,35.9,33.28,-.95,'476a7e')
         for i in range(38):
             x=-(i+.5)*.5
@@ -45,6 +46,18 @@ def facade():
             for k in range(3): box(5+x*6,33.7+.35*k,-23.94,4.65,.18,.11,STEEL)
         span(-23,33.28,-50,15,35,-32,'a2b7bd')
         box(-4,35,-41,38.4,.28,18.4,WHITE)
+        # Raised strip skylight and mechanical plant serving the north hall.
+        with place(0,33.28,-back+29):
+            box(-4,.55,0,18,1.1,35,'a2b7bd')
+            box(-4,1.13,0,18.44,.18,35.44,WHITE)
+            for row in range(8):
+                for x in (-8.2,.2):
+                    box(x,1.32,-14+row*4,7.86,.24,3.55,'638396','Glass')
+            for z in range(-12,16,7):
+                box(20,.92,z,6,1.84,5,'bbc4c7')
+                box(20,1.92,z,6.35,.18,5.35,WHITE)
+                for x in (18.6,21.4):
+                    box(x,2.08,z,2.25,.16,3.86,STEEL)
     for i,(x,z,angle,s) in enumerate(contour()):
         wall=bottom(s)
         # A dark reveal and a thin stepped cap trace the profile without smooth bevels.
@@ -96,18 +109,18 @@ def facade():
                     box(.125,5,1.46,.5,.14,.08,IVORY,'Rim')
     # Northern return and service walls, parapets and plant.
     with place(name='Returns'):
-        box(35.98,16.82,-35,.4,33.64,70,'b9c7cc')
-        box(0,16.82,-69.9,72,33.64,.40,'bac6c7')
-        for z in range(-68,-6,4):
+        box(35.98,16.82,-back/2,.4,33.64,back,'b9c7cc')
+        box(0,16.82,-back+.1,72,33.64,.40,'bac6c7')
+        for z in range(8-back,-6,4):
             box(36.2,17,z,.25,32.5,.35,'ebeee9')
         for y in (5,12,19,26,32):
-            box(36.24,y,-35,.28,1.1,69,'426077','Glass')
+            box(36.24,y,-back/2,.28,1.1,back-1,'426077','Glass')
         for x in range(-35,36,4):
-            box(x,17,-70.18,.48,33.6,.35,'dbe0dd')
+            box(x,17,-back-.18,.48,33.6,.35,'dbe0dd')
         for x in range(-30,30,10):
-            box(x,3.1,-70.23,6.8,5.8,.3,'516472')
-        box(0,33.64,-69.5,72,.35,1.25,WHITE)
-        box(35.5,33.64,-35,1.25,.35,70,WHITE)
+            box(x,3.1,-back-.23,6.8,5.8,.3,'516472')
+        box(0,33.64,-back+.5,72,.35,1.25,WHITE)
+        box(35.5,33.64,-back/2,1.25,.35,back,WHITE)
 
 def sign(x,y,z,scale):
     with place(x,y,z,0,'XinbaiLetters'):
@@ -290,6 +303,7 @@ def billboard():
             box(side*6.4,5.88,.00,.34,1.4,.52,INK)
 
 def build():
+    rng.seed(531)
     facade()
     shops()
     billboard()

@@ -68,6 +68,12 @@ func _landmark(scene:Node3D,site:Dictionary) -> void:
     for shape in site.data.get("boxes",[]): from_row(shape)
     if site.data.has("quarter_circle"):
         var a:Dictionary=site.data.quarter_circle
+        if a.has("back"):
+            var left:float=a.x-a.radius
+            box(Vector3((left+a.right)/2,a.height/2,(a.z-a.back)/2),
+                Vector3(a.right-left,a.height,a.back+a.z))
+            box(Vector3((a.x+a.right)/2,a.height/2,a.z+a.radius/2),
+                Vector3(a.right-a.x,a.height,a.radius))
         for i in range(int(a.radius)):
             var depth:=sqrt(a.radius*a.radius-pow(i+.5,2))
             box(Vector3(a.x-.5-i,a.height/2,a.z+depth*.5),Vector3(1,a.height,depth))
@@ -75,7 +81,11 @@ func _landmark(scene:Node3D,site:Dictionary) -> void:
         var p:Dictionary=site.data.profile
         for j in range(int(p.start),int(p.end),int(p.step)):
             var u:float=j+p.step*.5
-            var v:float=roundf(2.*(p.curve*u*u+p.flare*maxf(0.,absf(u)-p.flare_start)))*.5
-            box(Vector3(u,p.height*.5,-(p.back+v)*.5+.22),Vector3(p.step,p.height,p.back-v+.44))
+            var depths:=Map.profile_depths(p,u)
+            box(Vector3(u,p.height*.5,-(depths.y+depths.x)*.5+.22),Vector3(p.step,p.height,depths.y-depths.x+.44))
+        for tower in site.data.get("towers",[]):
+            var frame:=Map.tower_transform(tower,p.height)
+            var height:float=tower.height-p.height
+            box(frame*Vector3(0,height/2,0),Vector3(tower.size[0],height,tower.size[1]),frame.basis.get_euler().y)
         for side in [-1,1]:
             box(Vector3(5.8*side,2.33,3.4),Vector3(.36,4.66,.36))

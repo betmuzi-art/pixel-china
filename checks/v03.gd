@@ -38,6 +38,7 @@ func _run():
     for i in range(city.views.size()):
         await _tap(KEY_1+i)
         check(tour.view_index==i and game.cam.position.is_equal_approx(city.views[i][0]),"Missing view %d"%i)
+        check(not city.inside_facade(game.cam.position),"Camera inside a landmark at view %d"%i)
     check(tour.journal.visited.is_empty(),"Camera selection should not count as arrival")
     await _tap(KEY_6)
     await _tap(KEY_M)
@@ -48,12 +49,21 @@ func _run():
     await _tap(KEY_F)
     check(tour.walking and tour.body.position.distance_to(city.sites[1].spawn)<.5,"Local spawn failed")
     var route:Array=city.config.walk_link.duplicate()
-    var space=game.cam.get_world_3d().direct_space_state
+    var space:PhysicsDirectSpaceState3D=game.cam.get_world_3d().direct_space_state
     for site in city.sites:
         var tr:Transform3D=site.transform
         var line:=PhysicsRayQueryParameters3D.create(site.entry+Vector3.UP,tr.origin+Vector3.UP,1)
         if site.id=="xinbai":line.to=Vector3(-24,1,-11)
         check(not space.intersect_ray(line).is_empty(),"Missing entrance collision: "+site.id)
+        if site.data.has("quarter_circle"):
+            var rear:Vector3=tr*Vector3(0,1,-site.data.quarter_circle.back)
+            var wall:=space.intersect_ray(PhysicsRayQueryParameters3D.create(rear+Vector3.FORWARD*2,rear+Vector3.BACK*2,1))
+            check(not wall.is_empty() and wall.position.distance_to(rear)<.1,"Missing extended north wall")
+        for tower in site.data.get("towers",[]):
+            var top:Vector3=tr*Vector3(tower.center[0],tower.height,tower.center[1])
+            var hit:=space.intersect_ray(PhysicsRayQueryParameters3D.create(top+Vector3.UP*2,top-Vector3.UP*2,1))
+            check(not hit.is_empty() and hit.position.distance_to(top)<.1,"Roof collision at wrong height")
+            check(city.inside_facade(top-Vector3.UP*3) and not city.inside_facade(top+Vector3.UP*3),"Tower orbit clearance")
     if DisplayServer.get_name()!="headless":
         tour.meter.hide()
         tour.help.hide()

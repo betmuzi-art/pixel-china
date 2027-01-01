@@ -1,0 +1,16 @@
+name: Building scale
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  building-scale:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Check shipped landmark models
+        run: python3 checks/test_city.py
+      - name: Check scale validation
+        run: python3 checks/test_building_scale.py

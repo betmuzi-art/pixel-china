@@ -13,6 +13,16 @@ var start_view := 0
 static func point(p: Array) -> Vector3:
     return Vector3(p[0],p[1],p[2])
 
+## Depth from the local frontage along -Z. Mirrors tools/mixc.py in metres.
+static func profile_depths(q:Dictionary,u:float) -> Vector2:
+    var r:=minf(absf(u),q.get("straight_from",INF))
+    var front:float=q.curve*r*r+q.flare*maxf(0.,r-q.flare_start)+absf(u)-r
+    var back:float=q.back-absf(u-q.get("rear_corner",u))
+    return Vector2(roundf(2.*front)*.5,back)
+
+static func tower_transform(t:Dictionary,base:float) -> Transform3D:
+    return Transform3D(Basis(Vector3.UP,deg_to_rad(t.yaw)),Vector3(t.center[0],base,t.center[1]))
+
 func _init(source:Dictionary=CITY.data, network:Dictionary=TRAFFIC.data) -> void:
     config=source
     transport=network
@@ -81,9 +91,17 @@ func curb_height(p:Vector3) -> float:
 
 func inside_facade(pos:Vector3) -> bool:
     for site in sites:
-        var bounds:Array=site.data.get("orbit_bounds",[])
-        if bounds.is_empty(): continue
         var p:Vector3=site.transform.affine_inverse()*pos
-        if p.x>bounds[0] and p.z>bounds[1] and p.x<bounds[2] and p.z<bounds[3] and p.y<bounds[4]:
+        var bounds:Array=site.data.get("orbit_bounds",[])
+        if not bounds.is_empty() and p.x>bounds[0] and p.z>bounds[1] and p.x<bounds[2] and p.z<bounds[3] and p.y<bounds[4]:
             return true
+        if site.data.has("profile"):
+            var q:Dictionary=site.data.profile
+            var depths:=profile_depths(q,p.x)
+            if p.y<q.height+3 and p.x>q.start-2 and p.x<q.end+2 and -p.z>depths.x-2 and -p.z<depths.y+2:
+                return true
+            for t in site.data.get("towers",[]):
+                var local:=tower_transform(t,q.height).affine_inverse()*p
+                if p.y<t.height+1 and absf(local.x)<t.size[0]*.5+1 and absf(local.z)<t.size[1]*.5+1:
+                    return true
     return false
