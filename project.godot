@@ -2,8 +2,10 @@
 config_version=5
 
 [application]
-config/name="石门 · 中山西路"
+config/name="像素中国：石家庄"
 config/version="0.3.0"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="pixel-china"
 run/max_fps=60
 run/main_scene="res://scenes/plaza.tscn"
 config/features=PackedStringArray("4.5", "Forward Plus")
