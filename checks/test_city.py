@@ -126,6 +126,11 @@ class CityChecks(unittest.TestCase):
         model=Model(ROOT/south['model'].removeprefix('res://'))
         towers=south['towers']
         self.assertEqual(len(towers),4)
+        frontage=read(south['frontage'].removeprefix('res://'))
+        self.assertGreater(len(frontage),20)
+        for x,y,z,w,h,d,yaw in frontage:
+            self.assertTrue(min(w,h,d)>0 and math.isfinite(yaw))
+            self.assertAlmostEqual(y-h/2,0,places=3)
         skin=model.vertices('MixTowers__Windows')
         grid=model.vertices('MixTowers__Windows','TEXCOORD_0')
         self.assertEqual(len(grid),len(skin))
@@ -201,6 +206,39 @@ class CityChecks(unittest.TestCase):
                                 t['center'][1]-u*math.sin(yaw)+v*math.cos(yaw))
                         self.assertTrue(any(math.dist(p,corner)<.002 and uv[1]==t['floors']
                                             for p,uv in zip(skin,grid)),(field,key,corner))
+
+    def test_promenade_and_walk_routes(self):
+        site=next(s for s in self.sites if s['id']=='wanlimiao')
+        plan=read(site['layout'].removeprefix('res://'))
+        self.assertEqual(site['street']['length'],1080)
+        self.assertEqual(len(set(site['street']['shops'])),32)
+        start,end=site['street']['canopy']
+        self.assertEqual(end-start,160)
+        self.assertEqual(len({v['id'] for v in site['views']}),len(site['views']))
+        self.assertEqual(len(plan['plots']),len({tuple(r) for r in plan['plots']}))
+        self.assertGreater(len(plan['plots']),60)
+        for x,z,u,v,count,height in plan['paths']:
+            self.assertGreater(count,0)
+            self.assertTrue(x==u or z==v)
+            for a,y,b,w,h,d in plan['boxes']:
+                if y-h/2>height+1.9:continue
+                self.assertTrue(max(x,u)<=a-w/2-.66 or min(x,u)>=a+w/2+.66 or
+                                max(z,v)<=b-d/2-.66 or min(z,v)>=b+d/2+.66,
+                                ('Pedestrian route hits furniture',(x,z,u,v),(a,b)))
+        routes=self.city['walk_routes']
+        self.assertEqual(routes['mixc_loop'][0],routes['mixc_loop'][-1])
+        self.assertIn(routes['mixc_loop'][0],self.city['walk_link'])
+        self.assertIn(routes['minzu'][0],self.city['walk_link'])
+        self.assertIn(routes['south_gate'][0],routes['minzu'])
+        gate=[site['origin'][0],site['origin'][2]]
+        self.assertIn(gate,routes['minzu'])
+        self.assertEqual(routes['minzu'][-1][0]-gate[0],1080)
+        for path in list(routes.values())+[self.city['walk_link']]:
+            for a,b in zip(path,path[1:]):
+                steps=math.ceil(math.dist(a,b))
+                for k in range(steps+1):
+                    x,z=[u+(v-u)*k/steps for u,v in zip(a,b)]
+                    self.assertTrue(any(l<=x<=r and t<=z<=bottom for l,t,r,bottom in self.city['walk_areas']))
 
     def test_mesh_files(self):
         district=read('assets/district.json')

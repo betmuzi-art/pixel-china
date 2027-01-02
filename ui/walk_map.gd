@@ -50,6 +50,7 @@ var climate:Callable
 var palette:={"#":INK,"w":PAPER,"r":RED,"a":Color("ff9774"),"d":Color("c64341"),"g":MINT,"b":Color("32669b"),"h":Color("482f39"),"s":Color("ffc089"),"o":Color("f06a36"),"t":Color("ffbe59"),"y":GOLD}
 var start_override:Dictionary={}
 var active_points:=PackedVector2Array()
+var network:RefCounted
 var compact_padding:=24.
 var label_hits:Dictionary={}
 var city_center:=Vector2.ZERO
@@ -68,8 +69,9 @@ func setup(map_data,records,typeface:Font) -> void:
     dusk_map=atlas.bake(city,true)
     var c:Array=city.transport.center
     city_center=Vector2(c[0],c[1])
-    var bounds:Array=city.config.walk_bounds
+    var bounds:Array=city.config.get("walk_areas",[city.config.walk_bounds])[0]
     overview_center=Vector2((bounds[0]+bounds[2])*.5,(bounds[1]+bounds[3])*.5)
+    network=preload("res://world/walk_routes.gd").new(city.config)
     for pair in city.config.walk_link:active_points.append(Vector2(pair[0],pair[1]))
     var art:={"pin":PIN,"check":DONE,"north":NORTH,"n":COMPASS,"spawn":SPAWN,"metro":RAIL,"bus":COACH}
     for key in art:sprites[key]=_sprite(art[key])
@@ -109,7 +111,7 @@ func _arrange() -> void:
         area=Rect2(Vector2(8,64),BIG)
         size=Vector2(BIG.x+16,BIG.y+151)
         position=Vector2(compact_padding,roundf((vp.y-size.y)*.47))
-        var bounds:Array=city.config.walk_bounds
+        var bounds:Array=city.config.get("walk_areas",[city.config.walk_bounds])[0]
         zoom=minf(3.,minf((BIG.x-42.)/(bounds[2]-bounds[0]),(BIG.y-42.)/(bounds[3]-bounds[1])))
     else:
         area=Rect2(Vector2(6,6),MINI)
@@ -148,7 +150,14 @@ func update_location(eye:Vector3,dir:Vector3,on_foot:bool,dt:float) -> void:
     queue_redraw()
 
 func _world_center() -> Vector2:
-    if expanded:return overview_center.round()
+    var spot:Vector3=start_override.get("spawn",city.sites[selected].spawn)
+    var focus:Vector2=Vector2(position_3d.x,position_3d.z) if walking else Vector2(spot.x,spot.z)
+    if expanded:
+        var half:=area.size/(zoom*2.)
+        var max_x:float=Atlas.EXTENT.x-Atlas.OFFSET.x-half.x-1.
+        return Vector2(clampf(focus.x-100.,overview_center.x,max_x),overview_center.y).round()
+    if not walking and (city.sites[selected].data.has("plots") or not start_override.is_empty()):
+        return focus.round()
     if walking: return (Vector2(position_3d.x,position_3d.z)*zoom).round()/zoom
     # Show the whole crossing and both destinations in an architectural view.
     return ((active_points[0]+active_points[-1])*.5).round() if active_points.size()>1 else city_center
@@ -242,31 +251,25 @@ func _vehicles() -> void:
             draw_rect(Rect2(p+Vector2.ONE,body-Vector2(2,2)),Color("316877") if bus else Color("7e9db1"))
 
 func _route() -> void:
-    if active_points.size()<2:return
+    var site:Dictionary=city.sites[selected]
+    var goal:=Vector2(site.entry.x,site.entry.z)
+    # Unselected paths show the rest of the promenade and the full mall circuit.
+    for line in network.lines:
+        var previous:=_point(line[0])
+        for i in range(1,line.size()):
+            var current:=_point(line[i])
+            var clipped:=_clip_segment(previous,current,area.grow(-3.))
+            if clipped.size()==2:
+                _stroke(clipped[0],clipped[1],4.,Color("215965"))
+                _stroke(clipped[0],clipped[1],2.,MINT)
+            previous=current
+    var feet:=Vector2(position_3d.x,position_3d.z)
+    var start:=feet
+    if not walking:
+        start=active_points[-1] if goal.distance_to(active_points[0])<3 or site.data.has("plots") else active_points[0]
+    var waypoints:PackedVector2Array=network.to_destination(start,goal)
     var path:=PackedVector2Array()
-    var target=city.sites[selected].entry
-    var dest:=Vector2(target.x,target.z)
-    var reverse:=dest.distance_to(active_points[0])<dest.distance_to(active_points[-1])
-    var waypoints:=active_points.duplicate()
-    if reverse:waypoints.reverse()
-    # Only highlight the untravelled portion when close enough to this route.
-    # Do not draw imaginary shortcuts through the interiors of buildings.
-    var best:=INF
-    var cut:=0
-    var nearby:=Vector2.ZERO
-    if walking and not expanded:
-        var feet:=Vector2(position_3d.x,position_3d.z)
-        for i in range(waypoints.size()-1):
-            var foot:=Geometry2D.get_closest_point_to_segment(feet,waypoints[i],waypoints[i+1])
-            if foot.distance_to(feet)<best:
-                best=foot.distance_to(feet)
-                nearby=foot
-                cut=i
-    if best<7.:
-        path.append(_point(nearby))
-        for i in range(cut+1,waypoints.size()):path.append(_point(waypoints[i]))
-    else:
-        for p in waypoints:path.append(_point(p))
+    for point in waypoints:path.append(_point(point))
     if path.size()<2:return
     var frame:=area.grow(-3)
     for width in [8.,5.]:
@@ -337,14 +340,14 @@ func _pins(nearby:Dictionary) -> void:
             _tile_rect(pt-Vector2(4,4),Vector2(8,8),CREAM,2.)
         if expanded:
             var name_width:=_width(site.name,18,true)
-            var label_at:=pt+Vector2(67, -82 if pt.y<area.get_center().y else -51)
+            var label_at:=pt+Vector2(68, -68 if pt.y<area.get_center().y else 9)
             var visited_text:="已到访" if visited else "未到访"
             var w:=maxf(name_width,53.)+22.
             label_at.x=clampf(label_at.x,area.position.x+3,area.end.x-w-4.)
             label_at.y=clampf(label_at.y,area.position.y+5.,area.end.y-56.)
             var player:=_point(Vector2(position_3d.x,position_3d.z))
             if walking and Rect2(label_at,Vector2(w,52)).grow(20).has_point(player):
-                label_at.y+= -62. if pt.y<area.get_center().y else 66.
+                label_at.y=clampf(label_at.y+(-60. if pt.y<area.get_center().y else 60.),area.position.y+4.,area.end.y-56.)
             label_hits[i]=Rect2(label_at,Vector2(w,52))
             _tile_rect(label_at+Vector2(2,3),Vector2(w,52),Color("0a152356"),6.)
             _tile_rect(label_at,Vector2(w,52),INK,6.)
@@ -374,32 +377,48 @@ func _compass():
     _icon("n",p+Vector2(8,4))
     _icon("north",p+Vector2(4,16))
 
+func _label(at:Vector2,text:String,tint:Color) -> void:
+    var w:=_width(text,14,true)+14
+    var top:=(at-Vector2(w*.5,11)).round()
+    var bounds:=Rect2(top,Vector2(w,22))
+    if not area.grow(-4).encloses(bounds):return
+    if walking and bounds.grow(16).has_point(_point(Vector2(position_3d.x,position_3d.z))):return
+    _tile_rect(top,bounds.size,tint,4.)
+    _text(text,top+Vector2(7,16),14,PAPER,true)
+
 func _street_labels(nearby:Dictionary) -> void:
+    var road_color:=Color("2a4159f0")
+    var place_color:=Color("1e5868")
     var axis:=_point(city_center)
-    var road:="中 山 西 路"
-    var p:=Vector2(area.end.x-158,axis.y-13)
-    _tile_rect(p,Vector2(112,26),Color("293e55ed"),4.)
-    _text(road,p+Vector2((112.-_width(road,16,true))*.5,19),16,PAPER,true)
-    var names:=["中","华","大","街"]
-    var n:=Vector2(axis.x-12,area.position.y+23)
-    _tile_rect(n,Vector2(24,86),Color("293e55ed"),4.)
-    for j in range(4):_text(names[j],n+Vector2(4,19+j*19),16,PAPER,true)
+    _label(Vector2(area.end.x-96,axis.y),"中 山 西 路",road_color)
+    if axis.x>area.position.x+14 and axis.x<area.end.x-14:
+        var n:=Vector2(axis.x-12,area.position.y+27)
+        _tile_rect(n,Vector2(24,86),road_color,4.)
+        for j in range(4):_text("中华大街"[j],n+Vector2(4,19+j*19),16,PAPER,true)
+    var streets:Dictionary=city.config.street
+    _label(_point(Vector2(streets.perimeter.liming[0],215)),"黎明街",road_color)
+    _label(_point(Vector2(65,streets.perimeter.ziqiang[0])),"自 强 路",road_color)
     for index in nearby:
         var site:Dictionary=city.sites[index]
-        if not site.data.has("court"):continue
-        var center_point:Array=site.data.court.center
-        var loc:Vector3=site.transform*Vector3(center_point[0],0,center_point[1])
-        var tag:=_point(Vector2(loc.x,loc.z))+Vector2(-100,-9)
-        _tile_rect(tag,Vector2(94,22),Color("1e5868"),4.)
-        _text("下沉广场 B1",tag+Vector2(7,16),14,PAPER,true)
-    for pair in [[city.config.street.subway,"地铁 A 口","M"],[city.transport.bus_stop.position,"公交站","B"]]:
+        if site.data.has("court"):
+            var cp:Array=site.data.court.center
+            var loc:Vector3=site.transform*Vector3(cp[0],0,cp[1])
+            _label(_point(Vector2(loc.x,loc.z))+Vector2(-59,20),"下沉广场 B1",place_color)
+        if site.data.has("plots"):
+            for row in site.data.street.squares:
+                if row[0]==0:continue
+                var loc:Vector3=site.transform*Vector3(row[0],0,0)
+                _label(_point(Vector2(loc.x,loc.z))+Vector2(0,32),row[1],place_color)
+            var south:Vector3=site.transform*Vector3(site.data.street.water,0,site.data.street.south_gate)
+            _label(_point(Vector2(south.x,south.z))+Vector2(42,0),"南门",place_color)
+    for pair in [[streets.subway,"地铁 A 口","M"],[city.transport.bus_stop.position,"公交站","B"]]:
         var here:=_point(Vector2(pair[0][0],pair[0][1]))
         var tile:=Color("176393") if pair[2]=="M" else Color("19665a")
-        var base:=here+Vector2(8,-9)
+        var base:=here+Vector2(9,3 if pair[2]=="B" else -10)
         var width:=_width(pair[1],14,true)+35.
         var player:=_point(Vector2(position_3d.x,position_3d.z))
-        if walking and Rect2(base,Vector2(width,22)).grow(19).has_point(player):
-            base.x=minf(area.end.x-width-4.,player.x+22.)
+        if walking and Rect2(base,Vector2(width,22)).grow(19).has_point(player):continue
+        if not area.grow(-4).encloses(Rect2(base,Vector2(width,22))):continue
         _tile_rect(base-Vector2.ONE,Vector2(width+2,24),INK,4.)
         _tile_rect(base,Vector2(width,22),tile,4.)
         _icon("metro" if pair[2]=="M" else "bus",base+Vector2(5,4),1.52)
@@ -410,14 +429,14 @@ func _caption(site:Dictionary) -> void:
     var done:bool=journal.visited.has(site.id)
     var y:=area.end.y
     if expanded:
-        _text("中山西路",Vector2(22,41),25,PAPER,true)
+        _text("中山西路 · 民族路",Vector2(22,41),23,PAPER,true)
         var count:=0
         for loc in city.sites:
             if journal.visited.has(loc.id):count+=1
         var stats:="到访  %d / %d"%[count,city.sites.size()]
         _text(stats,Vector2(size.x-_width(stats,17,true)-24,40),17,MINT,true)
         _icon("check" if done else "pin",Vector2(21,y+9))
-        _text(site.name,Vector2(53,y+29),20,PAPER,true)
+        _text(site.data.get("map_name",site.name),Vector2(53,y+29),20,PAPER,true)
         var status:="直线 %d 米"%roundi(straight) if walking else "按 F 从这里步行"
         _text(status,Vector2(size.x-23-_width(status,17),y+28),17,CREAM)
         _keycap("N",21,y+44)
@@ -426,7 +445,11 @@ func _caption(site:Dictionary) -> void:
         _text("收起",Vector2(size.x-65,y+61),15,SLATE)
     else:
         _icon("check" if done else "pin",Vector2(12,y+9),1.5)
-        _text("下沉广场 B1" if walking and position_3d.y < -1. else site.name,Vector2(37,y+27),18,PAPER,true)
-        var tail:="直线 %d 米"%maxi(0,roundi(straight)) if walking else "中山西路"
-        _text(tail,Vector2(size.x-52-_width(tail,15,true),y+26),15,GOLD if walking else SLATE,true)
+        var caption:String=site.data.get("map_name",site.name)
+        if walking and position_3d.y < -1.:caption="下沉广场 B1"
+        _text(caption,Vector2(37,y+27),16 if caption.length()>4 else 18,PAPER,true)
+        var tail:="直线 %.1f 公里"%(straight/1000.) if straight>=1000 else "直线 %d 米"%maxi(0,roundi(straight))
+        if not walking:tail=("民族路" if site.data.has("plots") else "中山西路")
+        var tail_size:=13 if _width(tail,15,true)>80 else 15
+        _text(tail,Vector2(size.x-47-_width(tail,tail_size,true),y+26),tail_size,GOLD if walking else SLATE,true)
         _keycap("M",size.x-37,y+8)

@@ -23,6 +23,16 @@ func setup(scene:Node3D,city:Map) -> void:
     bulk.name="StreetAndBuilding"
     scene.add_child(bulk)
     _ground(city,street.ground)
+    var district:Dictionary=preload("res://assets/district.json").data
+    for row in district.get("blockers",[]):from_row(row)
+    var edge:Dictionary=street.perimeter
+    var east_curb:float=edge.liming[0]-edge.liming[1]
+    var south_curb:float=edge.ziqiang[0]-edge.ziqiang[1]
+    var west:float=city.transport.center[0]+city.transport.road_half_width
+    box(Vector3(east_curb-2.6,.55,192.98),Vector3(1.94,1.1,13.04))
+    box(Vector3(east_curb-1.7,2,south_curb-4),Vector3(.2,4,.2))
+    box(Vector3(west+9,2,south_curb-1.5),Vector3(.2,4,.2))
+    box(Vector3((west+9+east_curb-12)*.5,.45,edge.ziqiang[0]),Vector3(east_curb-12-west-9,.9,.19))
     for p in street.poles+street.signs:
         box(Vector3(p[0],1.65,p[1]),Vector3(.26,3.3,.26))
     for base in street.bollards:
@@ -165,6 +175,10 @@ func landmark(scene:Node3D,site:Dictionary) -> StaticBody3D:
     scene.add_child(bulk)
     if site.data.has("court"): _court(site.data.court)
     for shape in site.data.get("boxes",[]): from_row(shape)
+    if site.data.has("frontage"):
+        var frontage:=load(site.data.frontage) as JSON
+        for row in frontage.data:
+            box(Map.point(row),Vector3(row[3],row[4],row[5]),deg_to_rad(row[6]))
     if site.data.has("quarter_circle"):
         var a:Dictionary=site.data.quarter_circle
         if a.has("back"):

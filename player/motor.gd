@@ -68,9 +68,7 @@ func tick(delta:float) -> void:
     body.velocity.y=maxf(body.velocity.y-14.*delta,-26)
     var previous:=body.position
     body.move_and_slide()
-    var bounds:Array=city.config.walk_bounds
-    body.position.x=clampf(body.position.x,bounds[0],bounds[2])
-    body.position.z=clampf(body.position.z,bounds[1],bounds[3])
+    body.position=city.constrain_walk(body.position)
     var movement:=body.position-previous
     movement.y=0.
     var distance:=movement.length()

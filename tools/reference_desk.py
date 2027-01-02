@@ -44,8 +44,10 @@ def catalog(root=ROOT, guide=None):
     exterior_sites = [dict(site, views=site["exterior_views"], exterior=True)
                       for site in sites if site.get("exterior_views")]
     if "overview" in city:
-        sites.append(dict(id="overview", name="中山西路", subtitle="中华大街交叉口",
-                          views=[city["overview"]]))
+        after = city["overview"].get("after")
+        slot = city["landmarks"].index(after)+1 if after in city["landmarks"] else len(sites)
+        sites.insert(slot, dict(id="overview", name="中山西路", subtitle="中华大街交叉口",
+                                views=[city["overview"]]))
     # The 9-key tour is appended after the ordinary keyboard bookmarks.
     sites.extend(exterior_sites)
     for site in sites:
@@ -64,11 +66,12 @@ def catalog(root=ROOT, guide=None):
             shots.append(dict(preset, key=site["id"]+"."+preset["id"], number=len(shots)+1,
                               site=site["id"], name=site["name"], subtitle=site.get("subtitle", ""),
                               camera=view, world={"eye": eye, "target": target}, bearing=bearing,
-                              reference=site.get("scale_reference"), photos=group.get("photos", [])))
+                              reference=site.get("scale_reference"), photos=group.get("photos", []),
+                              tour=site.get("tour_key")))
     if len({shot["key"] for shot in shots}) != len(shots) or not shots:
         raise ValueError("重复的机位 ID 或空的机位目录")
     return dict(city=city["name"], id=city["id"], shots=shots, photos=guide["photos"],
-                map=guide["map"], street=guide["street"])
+                map=guide["map"], street=guide["street"], cc0=guide.get("cc0", []))
 
 
 class Desk(ThreadingHTTPServer):

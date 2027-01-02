@@ -23,7 +23,15 @@ func _traffic() -> void:
         remote.advance(1./60.,far,true)
     check(absf(remote.clock-near.clock)<.001, "Remote signal clock stopped")
     remote.focus(remote.center)
-    check(remote.active_walkers.size()==near.walkers.size(), "Missing pedestrians after return")
+    near.focus(near.center)
+    check(remote.active_walkers.size()==near.active_walkers.size(), "Missing pedestrians after return")
+    check(remote.active_walkers.size()<near.walkers.size(), "Distant pedestrian street never culled")
+    # Sweep the complete kilometre so the equality check below covers every
+    # suspended sidewalk, including those outside either end's update range.
+    remote.focus(Vector3(405,0,-162))
+    near.focus(Vector3(920,0,-162))
+    remote.focus(Vector3(920,0,-162))
+    check(near.active_walkers.size()==remote.active_walkers.size() and not remote.active_walkers.is_empty(),"Missing east-end crowds")
     for i in range(near.walkers.size()):
         var a: Dictionary = near.walkers[i]
         var b: Dictionary = remote.walkers[i]
@@ -37,11 +45,14 @@ func _traffic() -> void:
 
 func _settle() -> void:
     # Let threaded loads complete even on a cold file cache.
-    for i in range(240):
+    var deadline:=Time.get_ticks_msec()+5000
+    for i in range(3):await process_frame
+    while Time.get_ticks_msec()<deadline:
         await process_frame
-        if i>2 and game.landmarks.jobs.is_empty() and game.landmarks.loading.is_empty() \
+        if game.landmarks.jobs.is_empty() and game.landmarks.loading.is_empty() \
                 and game.district.jobs.is_empty() and game.district.in_flight.is_empty():
             return
+        if DisplayServer.get_name()=="headless":OS.delay_msec(1)
     check(false,"Loading queue did not drain")
 
 func _run() -> void:

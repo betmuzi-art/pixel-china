@@ -20,14 +20,16 @@ class GuideTests(unittest.TestCase):
         city = read_json(ROOT / "data/city.json")
         expected = [(key, view) for key in city["landmarks"]
                     for view in read_json(ROOT / f"data/landmarks/{key}.json")["views"]]
-        expected.append(("overview", city["overview"]))
-        overview_index = len(expected)-1
+        overview_index = next(i for i,(key,view) in enumerate(expected) if key=="wanlimiao")
+        self.assertEqual(overview_index,7)
+        expected.insert(overview_index,("overview", city["overview"]))
+        main_count=len(expected)
         expected.extend((key, view) for key in city["landmarks"]
                         for view in read_json(ROOT / f"data/landmarks/{key}.json").get("exterior_views", []))
         self.assertEqual([(s["site"], s["camera"]) for s in shots], expected)
         self.assertEqual([s["number"] for s in shots], list(range(1, len(shots)+1)))
         self.assertEqual(shots[overview_index]["world"]["eye"], city["overview"]["eye"])
-        for shot in shots[overview_index+1:]:
+        for shot in shots[main_count:]:
             self.assertTrue(shot["exterior"])
             self.assertEqual(shot["key"], shot["site"]+"."+shot["camera"]["id"])
             self.assertEqual(list(shot["stills"]), [shot["key"].replace(".", "_")])
@@ -43,7 +45,13 @@ class GuideTests(unittest.TestCase):
             self.assertTrue((TOOL / f"photos/{key}.jpg").read_bytes().startswith(b"\xff\xd8"))
         for shot in data["shots"]:
             with self.subTest(shot=shot["key"]):
-                self.assertIn(shot["street"], data["street"])
+                if shot["site"]=="wanlimiao":
+                    self.assertTrue(set(shot["photos"])<=set(data["cc0"]))
+                    self.assertEqual(shot["tour"],"0")
+                    self.assertEqual(shot["id"],shot["camera"]["id"])
+                    self.assertIsNone(shot["street"])
+                else:
+                    self.assertIn(shot["street"], data["street"])
                 self.assertTrue(shot["stills"] and shot["photos"])
                 self.assertIn(shot.get("photo", shot["photos"][0]), shot["photos"])
                 self.assertTrue(set(shot["photos"]) <= data["photos"].keys())

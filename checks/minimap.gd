@@ -37,7 +37,7 @@ func _run():
     panel=tour.hud.map_panel
     for i in range(30):await physics_frame
     check(panel.visible and not panel.expanded and panel.position.y>500,"Mini map must start at bottom left")
-    check(panel.day_map.get_size()==Vector2(420,400) and panel.dusk_map!=null,"Both maps should be cached")
+    check(panel.day_map.get_size()==Vector2(panel.Atlas.EXTENT) and panel.dusk_map.get_size()==panel.day_map.get_size(),"Both maps should be cached")
     check(panel.arrows.size()==32,"Missing compass headings")
     var target=panel.selected
     await _tap(KEY_N)
@@ -49,7 +49,7 @@ func _run():
     if DisplayServer.get_name()!="headless":
         await _click(panel.position+Vector2(70,100))
         for i in range(5):await RenderingServer.frame_post_draw
-        check(panel.expanded and panel.label_hits.size()==2,"Mouse expansion or labels missing")
+        check(panel.expanded and panel.label_hits.size()==game.city.sites.size(),"Mouse expansion or labels missing")
         if panel.label_hits.has(1):
             await _click(panel.position+panel.label_hits[1].get_center())
             check(tour.view_index==5 and panel.selected==1,"Site label selection")

@@ -7,14 +7,23 @@
 - `lod_model` 是远景 GLB 路径，与近景共用局部原点、方向、尺寸和材质命名。当前远景由 `tools/landmark_lod.py` 生成，完整构建会一并重建。旧配置缺少远景时使用原模型兜底。检查远景比例、塔顶和面数可以运行 `python3 checks/test_city.py`。
 - `scale_reference` 记录用于检查成品 GLB 的现实高度、首层占地、测量分组及资料来源。有平面跨度时，`span_m` 按东西、南北的顺序填写。完整示例见[建筑比例规范](BUILDING_SCALE.md)。
 - `entry` 和 `radius` 定义步行到访范围。`spawn` 和 `look` 决定步行出生点和朝向。`views` 的每项包含眼位、目标点、视野角和可选的环绕参数。某个机位需要独立步行起点时，成对填写局部坐标 `walk_start` 和 `walk_look`。
-- `exterior_views` 是可选的外景机位数组。每项有稳定的 `id`、显示名 `name` 和与普通机位相同的 `eye`、`target`、`fov`、可选 `limit` 和 `orbit`。按 9 依次查看，不占用普通机位序号。由外景进入步行时使用所属地标的默认出生点。
+- `exterior_views` 是可选的外景机位数组。每项有稳定的 `id`、显示名 `name` 和与普通机位相同的 `eye`、`target`、`fov`、可选 `limit` 和 `orbit`。按 9 依次查看，不占用普通机位序号。外景也可设置 `walk_start` 和 `walk_look`，省略时沿用所属地标的默认出生点。
 - `boxes` 每行依次为中心三维坐标和三个方向的尺寸。`quarter_circle` 与 `profile` 分别支持圆角和曲面裙楼的分段近似。`lights` 每行依次为局部三维坐标、六位色值、能量和照射距离。
 - `quarter_circle` 以 `x,z` 为圆心，`radius` 为西南角半径，北墙位于 `z = -back`，东墙位于 `x = right`。圆角和两段矩形共同构成主楼碰撞。
 - `profile` 的横截面沿局部 X 轴从 `start` 到 `end`，深度沿局部 −Z 轴增加。万象城前墙使用 `front_samples` 记录沿 X 递增的横向位置和进深，线性插值后按半米量化。没有采样点的地标可继续使用 `straight_from` 等曲线参数。后墙在 `rear_corner` 处达到最大深度 `back`，两侧按 45° 收回。可选 `rear_insets` 按局部 X 递增记录 `[位置, 减掉的进深]`，首尾退距为 0，中间线性插值。近景、远景、碰撞、镜头避让和地图使用同一轮廓。万象城的局部坐标系与街道斜交，`back` 不等于南北跨度。调整轮廓时同步核对 `tools/mixc.py` 和 `world/city_map.gd` 的计算。
 - `towers` 各项包含楼座 `id`、局部中心 `center: [x,z]`、平面尺寸 `size: [宽,深]`、相对地标的转角 `yaw`、距地总高 `height`、裙楼以上的窗带层数 `floors` 和用途 `use`。塔顶的 4 米留给屋面和设备，灯光窗格沿各塔局部坐标排列。小地图根据楼心和转角绘制楼座示意，压缩屋顶图标间距以适应地图可见范围。
 - `court` 是地标局部的露天下沉广场。`center` 和 `size` 给出中心和宽深，`drop` 是正的落差。广场内部的座椅、灯和指示牌相对中心定位。两列平行扶梯由 `lane_x`、`lane_width` 和 `run` 定位，依次向下和向上，`steps` 为级数，`speed` 是水平速度（米/秒）。渲染用逐级移动的踏板，碰撞用两块带速度的斜面。修改开口后要同时重建街面与商场 GLB。
 - 地标的 `paths` 按 `[起点 x, 起点 z, 终点 x, 终点 z, 人数, 高度]` 记录局部行人路线。城市载入时转成世界坐标，追加到独立的交通数据副本，负一层路线不会参与路口放行判定。
-- `street.perimeter` 记录外围布景道路。`liming` 为中心 X 和半宽，`ziqiang` 为中心 Z 和半宽。树列沿路坐标由 `east_trees` 和 `south_trees` 提供。这两条路暂未接入交通模拟。
+- `street.perimeter` 记录外围步行道路。`liming` 为中心 X 和半宽，`ziqiang` 为中心 Z 和半宽。树列沿路坐标由 `east_trees` 和 `south_trees` 提供。这两条路暂未接入交通模拟。
 - `walk_link` 是两座商场间的手工步行折线，端点与各地标入口对齐。图上距离为直线距离。
 - `transport.json` 的 `axis` 为 0 时沿 X 轴，为 1 时沿 Z 轴。`direction` 是正负方向。`centers` 和 `speeds` 分别表示车道距中线的距离和目标速度，单位为米和米每秒。`crossings` 每行存起点、终点、人数与过街方向。
 - `assets/district.json` 由生成器输出，保存树木、灯具和分区索引。道路宽度、车道标线、站点或地标轮廓变化时，应重新运行生成器并核对画面。
+
+
+## 步行范围和商业街
+
+- `walk_bounds` 是全区外包框，`walk_areas` 是可步行矩形的并集，每项按西、北、东、南四个边界排列。第一项是大地图默认显示的核心区域。地面碰撞覆盖全部步行区域，并保留下沉广场开口。
+- `walk_routes` 的各条折线使用世界平面坐标，和 `walk_link` 共用完全相同的顶点才能接通。交叉的线段不会自动生成捷径。新增路线后运行 `checks/walk_district.gd`。
+- `overview.after` 指定插入全景机位的地标 ID。`tour_key` 为 `0` 的机位组成独立轮播，每个机位须有稳定 `id` 和中文 `name`。截图使用地标 ID 和机位 ID 连接的文件名。
+- 湾里庙采用局部 X 向东、Z 向南。主入口、天幕范围、戏楼、水幕和商业亭站点记录在地标配置中。`layout` 指向由 `tools/wanlimiao.py` 生成的清单，保存局部 `boxes`、`paths` 和地图用的 `plots`。每个地块按中心 X、中心 Z、宽、深、高排列。此清单与两个 GLB 一起重建。
+- 万象城的 `frontage` 指向 `tools/mixc.py` 同步生成的首层玻璃、门厅与车库碰撞。每项在六位盒体数据后增加局部 Y 轴角度。外围建筑在可步行范围内的主体碰撞由 `tools/district.py` 写入 `assets/district.json` 的 `blockers`。

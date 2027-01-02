@@ -11,6 +11,7 @@ import street
 import xinbai
 import mixc
 import district
+import wanlimiao
 from mesh import ROOT, groups
 
 
@@ -65,6 +66,17 @@ class SurfaceTests(unittest.TestCase):
     def test_stepped_office(self):
         street.highrise(-31, -141, 25, 30, 21, 4)
         self.check_visible_planes("Skyline", {"Solid", "Windows"}, 0)
+
+    def test_market_gate(self):
+        # Check the actual emitter strips on both faces in gate-local coordinates.
+        wanlimiao.gate(0,0,0,False,True)
+        self.check_visible_planes("WanPlinth",{"Solid","Rim"},0)
+        self.check_visible_planes("WanGate",{"Arcade"},0)
+        for x,y,z,w,h,d,*_ in groups["WanGate","Solid"]:
+            if abs(x)-w/2<5.7:
+                self.assertGreater(y-h/2,3.35,"Insufficient gate clearance")
+        for part,material in groups:
+            self.assertIn(material,{"Solid","Bronze","Arcade","Light","Rim","Leaf"})
 
     def test_mall_footprints(self):
         data=json.loads((ROOT/'data/landmarks/mixc.json').read_text())

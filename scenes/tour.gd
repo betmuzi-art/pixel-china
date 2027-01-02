@@ -129,7 +129,12 @@ func _input(event:InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventKey and event.pressed and not event.echo:
         var key: Key = event.keycode
-        if key==KEY_9 and not plaza.city.exteriors.is_empty():
+        if key==KEY_0 and not plaza.city.tour_views.is_empty():
+            var group:Array=plaza.city.tour_views
+            var slot:=(group.find(view_index)+1)%group.size()
+            bookmark(group[slot])
+            hud.notify("%s    %d / %d    ·    0  下一处"%[plaza.city.metadata[view_index].name,slot+1,group.size()])
+        elif key==KEY_9 and not plaza.city.exteriors.is_empty():
             var count:int=plaza.city.exteriors.size()
             var step_index:int=(exterior_index+1)%count
             var shot:Dictionary=plaza.city.exteriors[step_index]

@@ -1,0 +1,61 @@
+{
+  "id":"wanlimiao",
+  "name":"湾里庙步行街",
+  "subtitle":"民族路 · 中华北大街东侧",
+  "map_name":"湾里庙西门",
+  "origin":[-29,0,-162],
+  "yaw":0,
+  "model":"res://assets/wanlimiao.glb",
+  "lod_model":"res://assets/lod/wanlimiao_far.glb",
+  "layout":"res://assets/wanlimiao_layout.json",
+  "local_bounds":[-17,-119,1150,215],
+  "scale_reference":{
+    "height_m":12.5,
+    "height_groups":["WanGate","WanPlinth"],
+    "height_source":"https://i0.wp.com/cws-wp-store.s3.us-west-1.amazonaws.com/uploads/20251229/845f050a14249e395ea5702c91e4f33b.webp?ssl=1",
+    "height_basis":"估算。独立测量西口双曲屏门楼，含门楣和招牌。按入口行人约 1.70 米、整门约 7 至 8 个身高估计。相机透视、台基与人物的前后距离带来误差。街边商场和独立亭廊不计入门楼。",
+    "footprint_m2":49.5,
+    "span_m":[5.5,22],
+    "footprint_groups":["WanPlinth"],
+    "footprint_source":"https://aos-comment.amap.com/BZCPPG019S/comment/e649fee448a7f087629dd2245983e25c_2048_2048_80.jpg",
+    "footprint_basis":"估算。按人高和入口照片宽高比约 1.75 估计横跨街面约 22 米。两侧各一组石座，宽约全跨的五分之一，取 4.5 米。沿街方向容纳前后两道约 2 米厚的拱带及间隔，估计 5.5 米深，合计 2 × 4.5 × 5.5 平方米。仅测两座接地面，不含拱下通道、广场和沿街商铺。深度待实测。",
+    "street_source":"https://wglj.sjz.gov.cn/columns/fe0104ee-ad62-4770-b099-5afbc2481b52/202409/30/ba364570-6cb8-44c6-a1f1-6e174b1b3564.html",
+    "design_source":"https://www.yuanyebei.com/bbs/forum.php?mod=viewthread&tid=24218",
+    "canopy_source":"https://www.sohu.com/a/571366553_121106842",
+    "street_basis":"文旅局公布主街全长 1080 米，设计方公布 32 个商业盒子。天幕内街按公开介绍取 160 米。各节点位置、商业盒子规格、周边楼层、侧街和道路退距为按卫星图、照片与游戏街区衔接的估计。"
+  },
+  "entry":[0,0,0],
+  "radius":6.2,
+  "spawn":[-12,0.13,4.83],
+  "look":[15,3.8,2.6],
+  "tour_key":"0",
+  "views":[
+    {"id":"gate","name":"中华北大街 · 西门","eye":[-26,3.2,2.2],"target":[2,5.6,0],"fov":46,"orbit":1,"limit":0.46},
+    {"id":"market","name":"民族路 · 夜市","eye":[11,2.7,4.35],"target":[32,3.52,-1.3],"fov":59,"limit":0.38,"walk_start":[14,0.13,1.2],"walk_look":[43,2.5,0]},
+    {"id":"sky","name":"浪潮天幕","eye":[368,2.6,0.35],"target":[402,10.5,0],"fov":68,"limit":0.25,"walk_start":[368,0.13,0],"walk_look":[410,8,0]},
+    {"id":"stage","name":"同乐戏院","eye":[680,4.4,15.1],"target":[686,7.2,-15],"fov":49,"limit":0.34,"walk_start":[682,0.13,11.8],"walk_look":[686,9,-15]},
+    {"id":"water","name":"水幕广场","eye":[865,4.1,31],"target":[866,4.6,0],"fov":50,"limit":0.53,"walk_start":[865,0.13,23],"walk_look":[866,5,0]},
+    {"id":"east","name":"公里街 · 东口","eye":[1092,3.8,2.1],"target":[1056,6.95,0],"fov":59,"limit":0.33,"walk_start":[1076,0.13,0],"walk_look":[1036,3,0]},
+    {"id":"overlook","name":"民族路 · 鸟瞰","eye":[-12,50,22],"target":[119,1,-1],"fov":48,"limit":0.55}
+  ],
+  "street":{
+    "length":1080,
+    "front":17.5,
+    "canopy":[364,524],
+    "theatre":686,
+    "water":866,
+    "south_gate":159,
+    "shops":[26,54,82,110,138,166,194,222,250,278,306,334,378,406,434,462,490,518,548,576,604,632,724,752,780,808,925,953,981,1009,1037,1061],
+    "squares":[[0,"西门"],[444,"天幕"],[686,"同乐戏院"],[866,"水幕广场"],[1080,"东口"]]
+  },
+  "boxes":[],
+  "paths":[],
+  "lights":[
+    [-3,5,-6,"85d9ff",6,12],[-3,5,6,"ffbd79",6,12],[8,4,0,"98e1ff",5,13],
+    [26,4,-2,"ffc488",5,11],[48,5,6,"ffac63",5,13],[83,5,-5,"ffb76d",5,12],
+    [385,7,0,"8edaff",10,22],[419,7,0,"ae94ff",9,22],[457,7,0,"7ad9ff",9,22],[493,7,0,"ff90a5",9,22],
+    [679,6,-9,"ffa24a",9,15],[693,6,-9,"ff7c42",9,15],
+    [858,4,0,"52d6ff",9,13],[874,4,0,"ff67bc",9,13],[866,6,7,"ba88ff",8,13],
+    [869,5,158,"89d8ff",6,14],[1070,4,0,"ffc077",6,14]
+  ]
+}

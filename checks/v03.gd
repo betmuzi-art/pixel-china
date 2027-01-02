@@ -34,15 +34,17 @@ func _run():
     var panel=tour.hud.map_panel
     panel.journal=tour.journal
     for i in range(24):await physics_frame
-    check(city.sites.size()>=2 and city.views.size()>=8,"Missing landmarks or views")
+    check(city.sites.size()>=3 and city.views.size()>=15,"Missing landmarks or views")
     for i in range(city.views.size()):
-        await _tap(KEY_1+i)
+        await _tap(KEY_0 if i in city.tour_views else KEY_1+i)
         check(tour.view_index==i and game.cam.position.is_equal_approx(city.views[i][0]),"Missing view %d"%i)
         check(not city.inside_facade(game.cam.position),"Camera inside a landmark at view %d"%i)
     check(tour.journal.visited.is_empty(),"Camera selection should not count as arrival")
     await _tap(KEY_6)
     await _tap(KEY_M)
     check(panel.visible and panel.selected==1,"Map did not open at the selected site")
+    await _tap(KEY_N)
+    check(panel.selected==city.entry_index.wanlimiao and tour.view_index==city.tour_views[0],"New destination missing")
     await _tap(KEY_N)
     check(panel.selected==0 and tour.view_index==0,"Route cycling failed")
     await _tap(KEY_N)
@@ -54,6 +56,10 @@ func _run():
         var tr:Transform3D=site.transform
         var line:=PhysicsRayQueryParameters3D.create(site.entry+Vector3.UP,tr.origin+Vector3.UP,1)
         if site.id=="xinbai":line.to=tr*Vector3(-24,1,-11)
+        if site.id=="wanlimiao":
+            line.to=tr*Vector3(0,1,9)
+            var passage:=PhysicsRayQueryParameters3D.create(tr*Vector3(-10,1,4.5),tr*Vector3(10,1,4.5),1)
+            check(space.intersect_ray(passage).is_empty(),"Arch blocks pedestrians")
         check(not space.intersect_ray(line).is_empty(),"Missing entrance collision: "+site.id)
         if site.data.has("quarter_circle"):
             var rear:Vector3=tr*Vector3(0,1,-site.data.quarter_circle.back)

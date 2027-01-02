@@ -10,8 +10,10 @@ var sites: Array[Dictionary] = []
 var views: Array = []
 var metadata: Array = []
 var exteriors: Array[Dictionary] = []
+var tour_views:Array[int]=[]
 var entry_index := {}
 var start_view := 0
+var walk_areas:Array[Rect2]=[]
 
 static func point(p: Array) -> Vector3:
     return Vector3(p[0],p[1],p[2])
@@ -46,6 +48,10 @@ static func tower_transform(t:Dictionary,base:float) -> Transform3D:
 func _init(source:Dictionary=CITY.data, network:Dictionary=TRAFFIC.data) -> void:
     config=source
     transport=network.duplicate(true)
+    for zone in config.get("walk_areas",[config.walk_bounds]):
+        walk_areas.append(Rect2(zone[0],zone[1],zone[2]-zone[0],zone[3]-zone[1]))
+    var overview:Dictionary=config.get("overview",{})
+    var added:=false
     for key in config.landmarks:
         var path:="res://data/landmarks/%s.json"%key
         var res:=load(path) as JSON
@@ -53,8 +59,11 @@ func _init(source:Dictionary=CITY.data, network:Dictionary=TRAFFIC.data) -> void
             push_error("Invalid landmark configuration "+path)
             continue
         if not add_site(res.data):push_error("Cannot register landmark "+path)
-    if config.has("overview"):
-        add_view(config.overview,Transform3D.IDENTITY,-1)
+        if overview.get("after","")==key:
+            add_view(overview,Transform3D.IDENTITY,-1)
+            added=true
+    if not overview.is_empty() and not added:
+        add_view(overview,Transform3D.IDENTITY,-1)
     start_view=clampi(int(config.get("default_view",1))-1,0,views.size()-1)
 
 func _valid_point(p:Variant) -> bool:
@@ -78,10 +87,18 @@ func add_site(params:Dictionary) -> bool:
             if not _valid_point(shot.get("walk_start")) or not _valid_point(shot.get("walk_look")):return false
         if shot.eye==shot.target or not (shot.fov is float or shot.fov is int) or shot.fov<=1. or shot.fov>=130.: return false
     var ids:={}
-    for shot in extra:
+    var named:Array=extra.duplicate()
+    if params.has("tour_key"):named.append_array(params.views)
+    for shot in named:
         if not shot.has_all(["id","name"]) or not shot.id is String or not shot.name is String:return false
         if not shot.id.is_valid_ascii_identifier() or ids.has(shot.id):return false
         ids[shot.id]=true
+    if params.has("layout"):
+        var layout:=load(params.layout) as JSON
+        if layout==null or not layout.data is Dictionary or not layout.data.has_all(["boxes","paths","plots"]):return false
+        params=params.duplicate(true)
+        for field in ["boxes","paths","plots"]:
+            params[field]=layout.data[field]
     var tr:=Transform3D(Basis(Vector3.UP,deg_to_rad(params.get("yaw",0))),point(params.origin))
     var index:=sites.size()
     entry_index[params.id]=index
@@ -91,11 +108,14 @@ func add_site(params:Dictionary) -> bool:
         "radius":float(params.get("radius",5.)),"first_view":views.size()})
     index_site(index)
     for shot in params.views:
+        if params.get("tour_key","")=="0":tour_views.append(views.size())
         add_view(shot,tr,index)
     for shot in extra:
         exteriors.append({"site":index,"id":params.id+"_"+shot.id,"name":shot.name,
             "lens":[tr*point(shot.eye),tr*point(shot.target),float(shot.fov)],
             "limit":float(shot.get("limit",PI)),"orbit":float(shot.get("orbit",0.))})
+        if shot.has("walk_start"):
+            exteriors[-1].start={"spawn":tr*point(shot.walk_start),"look":tr*point(shot.walk_look)}
     for path in params.get("paths",[]):
         var a:=tr*Vector3(path[0],path[5],path[1])
         var b:=tr*Vector3(path[2],path[5],path[3])
@@ -106,6 +126,9 @@ func add_view(shot:Dictionary,tr:Transform3D,index:int) -> void:
     views.append([tr*point(shot.eye),tr*point(shot.target),float(shot.fov)])
     metadata.append({"site":index,"orbit":float(shot.get("orbit",0.)),
         "limit":float(shot.get("limit",PI))})
+    if shot.has("id"):
+        metadata[-1].id=sites[index].id+"_"+shot.id
+        metadata[-1].name=shot.name
     if shot.has("walk_start"):
         metadata[-1].start={"spawn":tr*point(shot.walk_start),"look":tr*point(shot.walk_look)}
 
@@ -135,6 +158,20 @@ func arrival(p:Vector3) -> int:
         if Vector2(p.x-e.x,p.z-e.z).length()<=sites[i].radius and absf(p.y-e.y)<4.: return i
     return -1
 
+## Project only when outside every walkable strip. Keep the height from physics.
+func constrain_walk(p:Vector3) -> Vector3:
+    var point:=Vector2(p.x,p.z)
+    var nearest:=point
+    var best:=INF
+    for rect in walk_areas:
+        var candidate:=point.clamp(rect.position,rect.end)
+        var d:=point.distance_squared_to(candidate)
+        if d==0.:return p
+        if d<best:
+            best=d
+            nearest=candidate
+    return Vector3(nearest.x,p.y,nearest.y)
+
 func curb_height(p:Vector3) -> float:
     var c:Array=transport.center
     var width:float=transport.road_half_width
@@ -148,6 +185,9 @@ func inside_facade(pos:Vector3) -> bool:
         var bounds:Array=site.data.get("orbit_bounds",[])
         if not bounds.is_empty() and p.x>bounds[0] and p.z>bounds[1] and p.x<bounds[2] and p.z<bounds[3] and p.y<bounds[4]:
             return true
+        if site.data.has("layout"):
+            for b in site.data.boxes:
+                if absf(p.x-b[0])<b[3]*.5+.3 and absf(p.z-b[2])<b[5]*.5+.3 and absf(p.y-b[1])<b[4]*.5+.3:return true
         if site.data.has("profile"):
             var q:Dictionary=site.data.profile
             if p.y<q.height+3 and p.x>q.start-2 and p.x<q.end+2:

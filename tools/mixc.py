@@ -253,6 +253,29 @@ def plaza_details(profile):
             box(x,29.72,-29,3.34,.22,7.,'bdbdb7')
             for j in range(4):box(x,28.45+j*.27,-25.53,2.8,.14,.16,'475463')
 
+def frontage_colliders():
+    """Ground-floor stops for the protruding windows, doors and garage bollards.
+
+    The continuous structural wall still covers the upper storeys. A narrow
+    extension behind glazing closes the gap between trim and the main shell.
+    """
+    stops=[]
+    for (part,role),rows in groups.items():
+        if part not in ('MixEast','MixSouth','MixCorner','MixGallery'):continue
+        for x,y,z,w,h,d,c,s,*_ in rows:
+            if y-h/2>.35 or d<.10:continue
+            pane=role in ('Glass','Shop','Bronze') and w>1 and h>1.52
+            garage=role=='Solid' and h>3 and w>10
+            post=role=='Solid' and abs(w-.32)<.001 and abs(h-.96)<.001
+            if not (pane or garage or post):continue
+            lip=.18 if pane else .03
+            extra=0 if post else 1.15
+            height=min(3.5,h)
+            stops.append([round(v,4) for v in (x+s*(lip-extra)*.5,height*.5,z+c*(lip-extra)*.5,
+                         w,height,d+lip+extra,math.degrees(math.atan2(s,c)))])
+    return stops
+
+
 def build():
     rng.seed(108)
     data=json.loads((ROOT/'data/landmarks/mixc.json').read_text())
@@ -264,6 +287,7 @@ def build():
     towers(data)
     plaza_details(profile)
     court.build(data['court'])
+    (ASSETS/'mixc_frontage.json').write_text(json.dumps(frontage_colliders(),separators=(',',':'))+'\n')
     save('mixc.glb')
 
 if __name__=='__main__': build()

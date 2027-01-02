@@ -212,7 +212,12 @@ func _stills(args: PackedStringArray) -> void:
     var shots:=[["day",0,false],["dusk",0,true],["gate",1,false],["front",2,false],["above",3,false],["evening",4,true],["rain",0,true],["mixc",5,false],["mixc_dusk",5,true],["mixc_gate",6,false],["mixc_gate_dusk",6,true],["both",7,false],["both_dusk",7,true],["mixc_rain",5,true]]
     for extra in city.exteriors:
         shots.append([extra.id,extra.lens,false])
+    for index in city.tour_views:
+        var key:String=city.metadata[index].id
+        shots.append([key,index,false])
+        shots.append([key+"_dusk",index,true])
     for still in shots:
+        if "--tour-only" in args and (not still[1] is int or still[1] not in city.tour_views):continue
         if "--quick" in args and still[0] not in ["day","mixc","mixc_dusk","both"]:
             continue
         if still[1] is Array:set_lens(still[1])

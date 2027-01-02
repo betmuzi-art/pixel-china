@@ -1,0 +1,66 @@
+《像素中国：石家庄》V0.3 · 湾里庙与万象城环线
+2027-01-02，Apple M4，Godot 4.8，Metal Forward+。
+
+一、连续步行与到访
+godot --headless --path . --fixed-fps 60 --script res://checks/walk_district.gd
+60 Hz 固定时步，无窗口。通过普通移动输入沿折线行走。里程为各段起终点间直线距离之和，
+包含避开喷泉的绕行和折返。没有在路段间传送。临时到访文件测试后删除。此段不测帧率。
+
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+MixC to north pavement  71.0 m, end (11.05358, 0.045936, 56.52371)
+Full MixC circuit  809.9 m, end (11.11183, 0.045936, 56.49146)
+Cross to Xinbai  127.0 m, end (-24.22515, 0.045837, -24.91367)
+Xinbai to gateway  149.7 m, end (-29.02179, 0.042047, -162.0855)
+West gate to east end  1095.5 m, end (1051.106, 0.041482, -162.0)
+Return around water curtain  221.8 m, end (836.9595, 0.045122, -148.0259)
+South gate  155.8 m, end (841.8997, 0.045833, 6.045421)
+Continuous walk 2630.7 m | visits ["mixc", "xinbai", "wanlimiao"] | walkers 391 | failures 0
+
+二、湾里庙前台窗口，2560 × 1440 均衡档
+godot --path . --resolution 2560x1440 --script res://checks/performance.gd -- --promenade
+每个机位预热 45 帧，再采样 120 帧。两种天气共 1680 帧，按实际经过时间计算，未设固定时步。
+未统计跨机位切换瞬间。按键 0 对应这组机位。
+
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M4 (Apple9)
+
+Window (2560, 1440)  3D scale 1.0  MSAA 2x
+dusk wanlimiao_gate  60.0 FPS, p95 17.68 ms, 1100104.0 primitives
+dusk wanlimiao_market  60.0 FPS, p95 17.55 ms, 1108894.0 primitives
+dusk wanlimiao_sky  60.0 FPS, p95 17.66 ms, 603088.0 primitives
+dusk wanlimiao_stage  60.0 FPS, p95 17.46 ms, 485866.0 primitives
+dusk wanlimiao_water  60.0 FPS, p95 17.42 ms, 428450.0 primitives
+dusk wanlimiao_east  60.0 FPS, p95 17.46 ms, 464640.0 primitives
+dusk wanlimiao_overlook  60.0 FPS, p95 17.45 ms, 1085908.0 primitives
+rain wanlimiao_gate  60.0 FPS, p95 17.52 ms, 1197398.0 primitives
+rain wanlimiao_market  60.0 FPS, p95 17.68 ms, 1193826.0 primitives
+rain wanlimiao_sky  60.0 FPS, p95 17.65 ms, 677776.0 primitives
+rain wanlimiao_stage  60.0 FPS, p95 17.56 ms, 570922.0 primitives
+rain wanlimiao_water  60.0 FPS, p95 17.59 ms, 502304.0 primitives
+rain wanlimiao_east  60.0 FPS, p95 17.56 ms, 525036.0 primitives
+rain wanlimiao_overlook  59.5 FPS, p95 17.73 ms, 1264044.0 primitives
+
+三、原有路口的同机复测
+godot --path . --resolution 2560x1440 --script res://checks/performance.gd
+每段预热 45 帧，实测 180 帧，共 2700 帧。两组测试均保持窗口前台。
+
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M4 (Apple9)
+
+Window (2560, 1440)  3D scale 1.0  MSAA 2x
+day / plaza   60.0 FPS  median 16.7 ms  p95 17.5 ms  max 17.8 ms
+day / orbit   60.0 FPS  median 16.7 ms  p95 17.6 ms  max 17.8 ms
+day / street  60.0 FPS  median 16.7 ms  p95 17.5 ms  max 17.7 ms
+day / mixc    59.7 FPS  median 16.7 ms  p95 17.6 ms  max 33.6 ms
+day / both    60.0 FPS  median 16.7 ms  p95 17.5 ms  max 17.7 ms
+dusk / plaza   59.7 FPS  median 16.7 ms  p95 17.9 ms  max 18.8 ms
+dusk / orbit   59.3 FPS  median 16.7 ms  p95 17.8 ms  max 32.6 ms
+dusk / street  60.0 FPS  median 16.7 ms  p95 17.5 ms  max 17.7 ms
+dusk / mixc    60.0 FPS  median 16.7 ms  p95 17.5 ms  max 17.7 ms
+dusk / both    60.0 FPS  median 16.6 ms  p95 17.5 ms  max 17.8 ms
+rain / plaza   56.2 FPS  median 17.5 ms  p95 19.6 ms  max 20.4 ms
+rain / orbit   56.7 FPS  median 17.4 ms  p95 19.2 ms  max 20.3 ms
+rain / street  59.7 FPS  median 16.7 ms  p95 17.0 ms  max 28.9 ms
+rain / mixc    60.0 FPS  median 16.6 ms  p95 17.5 ms  max 17.7 ms
+rain / both    60.0 FPS  median 16.7 ms  p95 16.9 ms  max 17.1 ms

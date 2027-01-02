@@ -23,6 +23,9 @@ func _run() -> void:
     if "--quality-switch" in OS.get_cmdline_user_args():
         await _quality_switch(plaza, tour)
         return
+    if "--promenade" in OS.get_cmdline_user_args():
+        await _promenade(plaza)
+        return
     for phase in ["day", "dusk", "rain"]:
         plaza._set_hour(phase!="day")
         plaza.weather.wet(phase=="rain",true)
@@ -89,4 +92,29 @@ func _quality_switch(plaza: Node3D, tour: Node) -> void:
                 return
         var compiled := Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION) - prior
         print("Q to %dx  max %.2f ms  new pipeline specializations %d" % [1 << samples, peak * .001, compiled])
+    quit()
+
+
+## Same on-screen timing as the core benchmark, sampling the seven extra views.
+func _promenade(g:Node3D) -> void:
+    for phase in ["dusk","rain"]:
+        g._set_hour(true)
+        g.weather.wet(phase=="rain",true)
+        for i in g.city.tour_views:
+            g._view(i)
+            for k in range(45):await RenderingServer.frame_post_draw
+            var values:=[]
+            var t:=Time.get_ticks_usec()
+            var prev:=t
+            for k in range(120):
+                await RenderingServer.frame_post_draw
+                var now:=Time.get_ticks_usec()
+                if not root.has_focus():
+                    push_error("Foreground window required for promenade timing")
+                    quit(1)
+                    return
+                values.append((now-prev)*.001)
+                prev=now
+            values.sort()
+            print(phase," ",g.city.metadata[i].id, "  %.1f FPS, p95 %.2f ms, %s primitives"%[120.e6/(prev-t),values[114],Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
     quit()

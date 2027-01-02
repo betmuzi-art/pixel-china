@@ -19,13 +19,24 @@ func _tap(key:Key) -> void:
     await _press(key)
     await _press(key,false)
 
+func _settle_blocks(game:Node3D) -> void:
+    # Fixed-step execution can consume 28 frames before the OS finishes a GLB.
+    var deadline:=Time.get_ticks_msec()+5000
+    for i in range(3):await process_frame
+    while Time.get_ticks_msec()<deadline:
+        await process_frame
+        if game.district.jobs.is_empty() and game.district.in_flight.is_empty() \
+                and game.landmarks.jobs.is_empty() and game.landmarks.loading.is_empty():return
+        if DisplayServer.get_name()=="headless":OS.delay_msec(1)
+    check(false,"Block loader did not settle")
+
 func _run() -> void:
     var g=load("res://scenes/plaza.tscn").instantiate()
     root.add_child(g)
     var streets=g.streets
     streets.moving=false
     var tour=g.get_node("Tour")
-    for i in range(28): await physics_frame
+    await _settle_blocks(g)
     var proxies=g.find_children("*","CollisionShape3D",true,false)
     for proxy in proxies:
         check(not proxy.shape is ConcavePolygonShape3D,"Render mesh used by physics")
@@ -36,7 +47,7 @@ func _run() -> void:
     for i in range(6): await physics_frame
     check(g.district.live_count==0,"Distant blocks not freed")
     g.cam.transform=saved
-    for i in range(28): await physics_frame
+    await _settle_blocks(g)
     check(g.district.live_count==initial,"Detail blocks were not reloaded")
     print("Blocks loaded ",initial," -> 0 -> ",g.district.live_count,". ",proxies.size()," primitive shapes.")
     var smallest_gap:=1000.
@@ -104,5 +115,6 @@ func _run() -> void:
     await _tap(KEY_R)
     g.weather._process(7.)
     check(not g.weather.drops.visible and g.weather.mirror.render_target_update_mode==SubViewport.UPDATE_DISABLED,"Rain did not clear")
+    await _settle_blocks(g)
     print("V0.2 checks: ",failures," failures")
     quit(failures)

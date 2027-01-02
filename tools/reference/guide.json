@@ -1,7 +1,13 @@
 {
   "city": "shijiazhuang",
   "map": "https://map.baidu.com/@12744420,4559850,19z",
+  "cc0":["wan-1","wan-2","wan-3","wan-4","wan-5"],
   "photos": {
+    "wan-1":["戏台与灯带","2024-06-09","E2568","Wanlimiao_Commercial_Street_1.jpg"],
+    "wan-2":["水幕拱架","2024-06-09","E2568","Wanlimiao_Commercial_Street_2.jpg"],
+    "wan-3":["临街小吃亭","2024-06-09","E2568","Wanlimiao_Commercial_Street_3.jpg"],
+    "wan-4":["戏院街景","2024-06-09","E2568","Wanlimiao_Commercial_Street_4.jpg"],
+    "wan-5":["民族路夜景","2024-06-09","E2568","Wanlimiao_Commercial_Street_5.jpg"],
     "xinbai-day": ["路口日景", "2026-04-12", "N509FZ", "Xinbai_Plaza_(20260412125733).jpg"],
     "xinbai-night": ["立面夜景", "2025-01-18", "Windmemories", "20250118_Xinbai_Plaza.jpg"],
     "mixc-night": ["广场夜景", "2025-01-18", "Windmemories", "20250118_Shijiazhuang_MixC_01.jpg"],
@@ -49,6 +55,18 @@
       "shots": [
         {"id":"plaza", "title":"万象城全景", "stills":{"mixc_dusk":"黄昏", "mixc":"日景", "mixc_rain":"雨夜"}, "street":"mixc", "checks":["四座塔楼在裙楼上方的轮廓", "中庭玻璃与两侧金属板的宽度", "转角广告屏与檐口的关系"]},
         {"id":"gate", "title":"中庭入口", "stills":{"mixc_gate_dusk":"黄昏", "mixc_gate":"日景"}, "photo":"mixc-entrance", "street":"mixc", "checks":["玻璃中庭的分格与入口宽度", "下沉广场开口和护栏的位置", "门前铺装与人流动线"]}
+      ]
+    },
+    "wanlimiao": {
+      "photos":["wan-5","wan-1","wan-2","wan-3","wan-4"],
+      "shots":[
+        {"id":"gate","title":"湾里庙西门","stills":{"wanlimiao_gate_dusk":"黄昏","wanlimiao_gate":"日景"},"photo":"wan-5","street":null,"checks":["入口双层灯屏和中英文标识","石座与通行净宽"]},
+        {"id":"market","title":"民族路夜市","stills":{"wanlimiao_market_dusk":"黄昏","wanlimiao_market":"日景"},"photo":"wan-3","street":null,"checks":["摊位错落与中间通道","遮阳棚和橱窗"]},
+        {"id":"sky","title":"浪潮天幕","stills":{"wanlimiao_sky_dusk":"黄昏","wanlimiao_sky":"日景"},"photo":"wan-5","street":null,"checks":["天幕光影与桁架","街边店招可读性"]},
+        {"id":"stage","title":"同乐戏院","stills":{"wanlimiao_stage_dusk":"黄昏","wanlimiao_stage":"日景"},"photo":"wan-1","street":null,"checks":["朱柱、斗拱和屋檐","戏院前步行空间"]},
+        {"id":"water","title":"水幕广场","stills":{"wanlimiao_water_dusk":"黄昏","wanlimiao_water":"日景"},"photo":"wan-2","street":null,"checks":["花瓣拱架的轮廓","环形水幕与两侧通道"]},
+        {"id":"east","title":"公里街东口","stills":{"wanlimiao_east_dusk":"黄昏","wanlimiao_east":"日景"},"photo":"wan-4","street":null,"checks":["街道尽端的视线","小店与摊位距离"]},
+        {"id":"overlook","title":"民族路鸟瞰","stills":{"wanlimiao_overlook":"日景","wanlimiao_overlook_dusk":"黄昏"},"photo":"wan-5","street":null,"checks":["商亭与主街关系","新百北侧衔接"]}
       ]
     },
     "overview": {

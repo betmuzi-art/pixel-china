@@ -1,8 +1,8 @@
 extends RefCounted
 ## One source pixel per metre. Draw equivalent day and dusk atlases once.
 ## +X points east, +Z south. The in-game junction is the geographic anchor.
-const OFFSET:=Vector2i(214,188)
-const EXTENT:=Vector2i(420,400)
+const OFFSET:=Vector2i(310,344)
+const EXTENT:=Vector2i(1610,824)
 const DISTRICT=preload("res://assets/district.json")
 const Map=preload("res://world/city_map.gd")
 var page:Image
@@ -43,7 +43,8 @@ func bake(city,evening:bool) -> ImageTexture:
     _neighbourhood()
     _avenues()
     for site in city.sites:
-        _mall(site)
+        if site.data.has("plots"):_promenade(site)
+        else:_mall(site)
     _plantings()
     _furniture()
     var result:=ImageTexture.create_from_image(page)
@@ -51,6 +52,7 @@ func bake(city,evening:bool) -> ImageTexture:
     return result
 
 func _r(x:int,z:int,w:int,h:int,key:String):
+    if w<=0 or h<=0:return
     var region:=Rect2i(x+OFFSET.x,z+OFFSET.y,w,h).intersection(Rect2i(Vector2i.ZERO,EXTENT))
     if region.has_area():page.fill_rect(region,color[key])
 
@@ -75,6 +77,14 @@ func _block(x:int,y:int,w:int,h:int,wall:String,roof:String,lip:String):
         _r(x+w-6,y+4,3,2,wall)
 
 func _neighbourhood():
+    for z in range(-329,465,44):
+        for x in range(-303,1300,54):
+            if x>-129 and x<155 and z>-208 and z<350:continue
+            _r(x,z,51,41,"seam")
+            _r(x+1,z+1,49,39,"grass")
+            _block(x+3,z+3,25,17,"ochre","roof","pearl")
+            _block(x+31,z+4,16,32,"blue","slate","glass")
+            _block(x+3,z+22,24,14,"roofside","roof","pearl")
     # Muted background lots frame the playable streets, with no destination pins.
     for z in range(-165,194,8):
         for x in range(-200,198,8):
@@ -136,16 +146,23 @@ func _avenues():
         var lane:Array=street.perimeter.liming
         var left:=roundi(lane[0]-lane[1])
         var first:=cz+w
-        _r(left-4,first,roundi(2*lane[1])+8,200,"path")
-        _r(left,first,roundi(2*lane[1]),200,"road")
-        _r(roundi(lane[0]),first,1,200,"mid")
+        var south:Array=street.perimeter.ziqiang
+        var run:=roundi(south[0]-first)
+        var centre:=roundi(south[0])
+        var width:=roundi(south[1]*2)
+        _r(cx+w,centre-width/2-4,362,width+8,"rim")
+        _r(cx+w,centre-width/2,362,width,"road")
+        _r(cx+w,centre,362,1,"mid")
+        _r(left-4,first,roundi(2*lane[1])+8,run-width/2,"path")
+        _r(left,first,roundi(2*lane[1]),run-width/2,"road")
+        _r(roundi(lane[0]),first,1,run-width/2,"mid")
     # Continuous stepped curbs and a clear, unmarked box at the junction.
     for band in [[7,"seam"],[6,"path"],[3,"rim"],[2,"shade"],[1,"ink"],[0,"road"]]:
         var s:int=w+band[0]
-        _r(cx-s,-180,2*s,380,band[1])
-        _r(-210,cz-s,408,2*s,band[1])
+        _r(cx-s,-320,2*s,759,band[1])
+        _r(-310,cz-s,1610,2*s,band[1])
     for side in [-1,1]:
-        for t in range(20,243):
+        for t in range(20,449):
             var a:int=cx+side*t
             var b:int=cz+side*t
             for lane in [-10,-6,-2,2,6,10]:
@@ -170,6 +187,55 @@ func _avenues():
             _r(x,y,3,1,"seam")
     for z in range(-152,175,6):
         for x in [cx-w-5,cx+w+4]:_r(x,z,1,3,"seam")
+
+func _promenade(site:Dictionary):
+    var s:Dictionary=site.data.street
+    var x:=roundi(site.transform.origin.x)
+    var z:=roundi(site.transform.origin.z)
+    var length:=int(s.length)
+    var water:=x+int(s.water)
+    var theatre:=x+int(s.theatre)
+    _r(x-13,z-19,length+19,38,"rim")
+    _r(x-13,z-16,length+19,32,"path")
+    _r(water-27,z-32,54,65,"rim")
+    _r(water-23,z-28,46,61,"path")
+    _r(water-16,z+30,32,int(s.south_gate)-18,"path")
+    for plot in site.data.plots:
+        var w:=roundi(plot[2])
+        var h:=roundi(plot[3])
+        var u:=x+roundi(plot[0]-w*.5)
+        var v:=z+roundi(plot[1]-h*.5)
+        if h<8:_r(u,v,w,h,"brick")
+        else:_block(u,v,w,h,"ochre" if u%2 else "blue","roofside" if u%3 else "slate","pearl")
+    for j in range(0,length,8):
+        for side in [-1,1]:
+            _r(x+j,z+3*side,5,1,"ochre")
+            if j%24==0 and abs(j-s.water)>32:_tree(x+j+4,z+side*14,2)
+    _r(x+int(s.canopy[0]),z-12,int(s.canopy[1]-s.canopy[0]),24,"glass")
+    for i in range(int(s.canopy[0]),int(s.canopy[1]),8):
+        _r(x+i,z-12,1,24,"shine")
+    for i in range(s.shops.size()):
+        var u:=x+int(s.shops[i])-6
+        var v:=z+4 if i%2 else z-12
+        _r(u,v,12,8,"navy")
+        _r(u+1,v+1,10,6,["brick","orange","deep","blue"][i%4])
+        _r(u+1,v+2,10,1,"warm")
+    _block(theatre-15,z-22,30,11,"brick","coral","warm")
+    _r(theatre-8,z-24,16,7,"navy")
+    _r(theatre-6,z-21,12,2,"warm")
+    for r in range(13,0,-1):
+        var key:="blue" if r>11 else ("shine" if r>8 else "glass")
+        for j in range(-r,r+1):
+            var half:=floori(sqrt(float(r*r-j*j)))
+            _r(water-half,z+j,2*half+1,1,key)
+    _r(water-1,z-6,3,13,"pearl")
+    _r(water-6,z-1,13,3,"pearl")
+    for sgn in [-1,1]:
+        _r(x-3,z+sgn*9-3,6,6,"navy")
+        _r(x-2,z+sgn*9-2,4,4,"warm")
+    _r(x-1,z-8,3,17,"blue")
+    _r(x,z-8,1,17,"shine")
+    _r(water-11,z+int(s.south_gate),22,3,"blue")
 
 func _mall(site:Dictionary):
     # Draw the profile from the same local dimensions as the walk collider.

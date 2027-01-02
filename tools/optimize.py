@@ -24,6 +24,10 @@ def visible_faces(points, normals):
     return keep.reshape(-1,6)
 
 def filter_group(part,role,A,p,normal):
+    if part.startswith('Type') and role=='Light':
+        keep=np.zeros((len(A),6),dtype=bool)
+        keep[:,4]=True
+        return keep
     keep=visible_faces(p,normal)
     # Covered by the opaque backing of the display, the pavement or the wall.
     if role=="LED" and part=="RailwayLED":

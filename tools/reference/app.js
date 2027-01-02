@@ -118,7 +118,9 @@ document.addEventListener('visibilitychange', () => {
 function photosFor(s) {
   return [...s.photos.map(id => {
     const [name,date,author,file] = data.photos[id]
-    return {id,name,date,author,source:'https://commons.wikimedia.org/wiki/File:'+encodeURI(file),url:'/photos/'+id+'.jpg'}
+    const cc0 = data.cc0.includes(id)
+    return {id,name,date,author,licenseName:cc0?'CC0 1.0':'CC BY-SA 4.0',
+      licenseURL:cc0?'https://creativecommons.org/publicdomain/zero/1.0/':license,source:'https://commons.wikimedia.org/wiki/File:'+encodeURI(file),url:'/photos/'+id+'.jpg'}
   }), ...data.imports.filter(p => p.site === s.site).map(p => ({...p, url:'/api/photo/'+p.id}))]
 }
 function record() { return records.get(shot.key) }
@@ -328,7 +330,7 @@ $('#credit').onclick = () => {
   const p = photo
   modal(p.name, `<img alt="${esc(p.name)}" src="${p.url}">` +
     (p.author ? `<p>${p.date}　摄影 ${p.author}</p>
-     <p>${external('Wikimedia Commons 原图',p.source)}　${external('CC BY-SA 4.0',license)}</p>
+     <p>${external('Wikimedia Commons 原图',p.source)}　${external(p.licenseName,p.licenseURL)}</p>
      <p>实拍角度、焦距和拍摄日期与游戏可能不同。照片用于核对外观，尺寸请查看机位参数中的建筑资料。</p>` :
     `<p>导入的本机照片 · ${esc(shot.name)}</p>
       <div class="bar"><button class="danger" id="removePhoto">移除照片</button><span class="spacer"></span><a download="${esc(p.name)}" href="${p.url}">保存原图</a></div>`))
@@ -432,7 +434,7 @@ $('#params').onclick = () => {
   }
 }
 $('#help').onclick = () => modal('使用实景参考台', `
-  <p>按 <code>1 – 8</code> 选常用机位，<code>9</code> 循环查看四塔和街景，<code>← →</code> 遍历全部机位。照片拍摄时间和视角各异，点击照片下方的日期可核对原始出处。</p>
+  <p>按 <code>1 – 8</code> 选常用机位，<code>9</code> 循环查看四塔和街景，<code>W</code> 查看湾里庙，<code>← →</code> 遍历全部机位。照片拍摄时间和视角各异，点击照片下方的日期可核对原始出处。</p>
   <h3>对齐实景与游戏</h3>
   <p>拖动平移，滚轮缩放。关闭联动后可单独调一张图，滑动和叠加模式可选择要调整的图层。双击或按 <code>0</code> 复位。</p>
   <p><code>P</code> 标注　<code>G</code> 参考线　<code>F</code> 展开　<code>Esc</code> 退出</p>
@@ -457,7 +459,7 @@ function report() {
     else if (street) lines.push(`- [百度街景预设 · ${data.street[street][0]}](${streetUrl(street)})`)
     const used = new Set([pic?.id,...r.pins.map(pin=>pin.asset)])
     for (const p of photos.filter(p=>used.has(p.id))) {
-      lines.push(p.source ? `- [${p.name}](${p.source}) · ${p.author} · ${p.date} · [CC BY-SA 4.0](${license})` : '- 本机照片 '+esc(p.name))
+      lines.push(p.source ? `- [${p.name}](${p.source}) · ${p.author} · ${p.date} · [${p.licenseName}](${p.licenseURL})` : '- 本机照片 '+esc(p.name))
     }
     if (s.reference) {
       const ref = s.reference
@@ -493,7 +495,11 @@ window.addEventListener('keydown', e => {
   if (e.target.matches('input,textarea,select,[contenteditable]')) return
   const key = e.key.toLowerCase()
   if (key === 'escape') { display.escape(); return }
-  if (key === '9' && data.shots.some(s => s.exterior)) {
+  if (key === 'w' && data.shots.some(s => s.tour === '0')) {
+    const tour = data.shots.filter(s => s.tour === '0')
+    selectShot(tour[(tour.indexOf(shot)+1)%tour.length])
+  }
+  else if (key === '9' && data.shots.some(s => s.exterior)) {
     const tour = data.shots.filter(s => s.exterior)
     selectShot(tour[(tour.indexOf(shot)+1)%tour.length])
   }
@@ -528,7 +534,7 @@ async function init() {
   }
   for (const [key,name] of sites) $('#sites').add(new Option(name,key))
   $('#total').textContent = data.shots.length
-  $('#keyHint').textContent = data.shots.some(s => s.exterior) ? '1 – 8 机位 · 9 循环街景' : '按数字键 1 – '+Math.min(9,data.shots.length)+' 切换'
+  $('#keyHint').textContent = data.shots.some(s => s.exterior) ? '1 – 8 机位 · 9 万象城 · W 湾里庙' : '按数字键 1 – '+Math.min(9,data.shots.length)+' 切换'
   $('main').hidden = false
   selectShot(data.shots.find(s=>'#'+s.key===location.hash) || data.shots[0])
   status()

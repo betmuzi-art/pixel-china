@@ -75,6 +75,14 @@ def bake_street():
     street.streetscape()
     street.background()
     street.perimeter_props()
+    # Haze and streamed high-rise bodies need collision where the new routes
+    # have opened up. Ignore railings, parapets and the large ground backdrop.
+    def in_walk_area(x,z,w,d):
+        return any(x+w/2>=west and x-w/2<=east and z+d/2>=north and z-d/2<=south
+                   for west,north,east,south in layout.city['walk_areas'])
+    blockers=[[round(x,3),round(y,3),round(z,3),w,h,d]
+              for (part,role),rows in groups.items() if part in ('Skyline','Haze')
+              for x,y,z,w,h,d,*_ in rows if min(w,d)>5 and h>5 and y-h/2<.3 and in_walk_area(x,z,w,d)]
     # Extract exact tree anchors from the trunk boxes before converting leaves to instances.
     tree_sites=[[round(x,3),round(z,3),round(w/.53,4),int(i < 20)] for i,(x,y,z,w,h,d,*_) in
                 enumerate(row for row in groups['Planes','Solid'] if abs(row[4]/row[3]-4.46/.53)<.001)]
@@ -126,7 +134,7 @@ def bake_street():
     blocks=save_blocks()
     groups.update(base)
     save('junction.glb')
-    (ASSETS/'district.json').write_text(json.dumps(dict(trees=tree_sites,lamps=lamps,sectors=blocks),indent=1))
+    (ASSETS/'district.json').write_text(json.dumps(dict(trees=tree_sites,lamps=lamps,sectors=blocks,blockers=blockers),indent=1))
     print(len(tree_sites),'trees',len(lamps),'lamps',len(blocks),'sectors')
 
 def bake_kits():

@@ -4,7 +4,7 @@
 
 ## 核对一个路口
 
-1. 按 **1** 看新百全景。左边是 2026 年 4 月的实拍，右边是游戏。点击底部小图换成实拍夜景，游戏侧选「黄昏」，核对大屏边缘、幕墙开孔和路口照明。按 **6** 看万象城，按 **8** 核对路口两侧。按 **9** 循环浏览四塔鸟瞰及六个沿街机位。东面与南面缺少同角度的本机实拍，选「百度街景」可直接核对相应立面。
+1. 按 **1** 看新百全景。左边是 2026 年 4 月的实拍，右边是游戏。点击底部小图换成实拍夜景，游戏侧选「黄昏」，核对大屏边缘、幕墙开孔和路口照明。按 **6** 看万象城，按 **8** 核对路口两侧。按 **9** 循环浏览四塔鸟瞰及六个沿街机位。按 **W** 浏览湾里庙七个机位，按 **0** 复位照片。湾里庙暂用离线实拍和游戏画面对照，未绑定街景点。东面与南面缺少同角度的本机实拍，选「百度街景」可直接核对相应立面。
 2. 拖动画面平移，滚轮缩放。点链条解除联动，分别对齐入口、檐口等参照物，再切换「滑动」或「叠加」。滑动时拖动中间分隔线，叠加时调底部透明度。解除联动后，左下角可选要调整的图层。按 **G** 开关构图线，**0** 复位，**F** 展开画面。
 3. 按 **P**，在照片或游戏图上点击并输入标注。定位按原图宽高的百分比保存。切换照片或时段后，点右侧标注列表可以找回原图，修改或移除标注。核对清单和观察笔记按机位保存。底部黄点表示该机位已有记录。
 4. 选择「百度街景」进入对应街道。拖动环视，点击路面箭头移动。点游戏小图或「同屏对照」可同时看游戏画面。在线地图由百度提供，加载速度、年份与覆盖范围取决于地图服务。网页加载受限时可点「独立打开」，或点击地标旁的地址，从百度地图的「全景」进入。
@@ -22,11 +22,11 @@
 
 ## 更新项目数据
 
-启动时读取 `data/city.json`、`data/landmarks/<id>.json`，按游戏注册顺序展开局部机位，再追加城市全景和各地标的外景组。位置和方向按 `world/city_map.gd` 的 Y 轴旋转和原点变换计算。地图分享链接与照片配对单独维护在 [guide.json](../tools/reference/guide.json)，不会写入移动、交通或建筑数据。
+启动时读取 `data/city.json`、`data/landmarks/<id>.json`，按游戏注册顺序展开局部机位，城市全景按 `overview.after` 插在指定地标后，保持机位 8 不变。外景组排在普通机位与湾里庙机位之后。位置和方向按 `world/city_map.gd` 的 Y 轴旋转和原点变换计算。地图分享链接与照片配对单独维护在 [guide.json](../tools/reference/guide.json)，不会写入移动、交通或建筑数据。
 
 新增机位时按地标 `views` 顺序同步维护 `sites.<id>.shots`，为新机位分配稳定的 `id`。保留旧 ID 可继续使用已有笔记。`stills` 中的键对应 `views/` 下不含扩展名的游戏截图，`photos` 为可选实拍图列表，`street` 选择街景预设。外景机位的名称和视角取自地标的 `exterior_views`，检查清单与街景预设写在 `sites.<id>.exteriors.<机位 ID>`，预览名为 `<地标 ID>_<机位 ID>`。变更目录或机位配置后重启服务。
 
-参考台优先读取本机 `views/*.png`。没有完整截图时使用随工具提供的 21 张 JPEG 预览。需要更新时运行以下命令，第一条会在窗口中重新生成项目截图，第二条仅从现有截图打包预览。
+参考台优先读取本机 `views/*.png`。没有完整截图时使用随工具提供的 35 张 JPEG 预览。需要更新时运行以下命令，第一条会在窗口中重新生成项目截图，第二条仅从现有截图打包预览。
 
 ```sh
 godot --path . --resolution 2560x1440 -- --stills
@@ -36,7 +36,7 @@ python3 checks/test_reference_desk.py
 
 ## 照片来源与许可
 
-实拍图来自 Wikimedia Commons，均采用 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 许可。工具随附 Wikimedia 提供的 1,280 像素宽 JPEG 预览，保留原图内容。表中链接可查看原作、作者和拍摄信息。照片存放在 [tools/reference/photos](../tools/reference/photos)，不会导入 Godot。百度地图全景只在线打开，未随项目打包。
+实拍图来自 Wikimedia Commons。两座商场和路口实拍采用 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 许可。湾里庙的 5 张实拍由 E2568 以 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 发布。工具随附 Wikimedia 提供的 960 或 1,280 像素宽 JPEG 预览，保留原图内容。表中链接可查看原作、作者和拍摄信息。照片存放在 [tools/reference/photos](../tools/reference/photos)，不会导入 Godot。百度地图全景只在线打开，未随项目打包。
 
 | 本机文件 | 拍摄日期 | 摄影 | 原作 |
 | --- | --- | --- | --- |
@@ -46,3 +46,8 @@ python3 checks/test_reference_desk.py
 | mixc-entrance.jpg | 2025-01-18 | Windmemories | [20250118 Shijiazhuang MixC 02](https://commons.wikimedia.org/wiki/File:20250118_Shijiazhuang_MixC_02.jpg) |
 | mixc-day.jpg | 2026-04-12 | N509FZ | [Shijiazhuang MIXC (20260412125501)](https://commons.wikimedia.org/wiki/File:Shijiazhuang_MIXC_%2820260412125501%29.jpg) |
 | junction.jpg | 2023-03-04 | Suginami | [石家庄新百广场十字路口鸟瞰](https://commons.wikimedia.org/wiki/File:石家庄新百广场十字路口鸟瞰.jpg) |
+| wan-1.jpg | 2024-06-09 | E2568 · CC0 | [Wanlimiao Commercial Street 1](https://commons.wikimedia.org/wiki/File:Wanlimiao_Commercial_Street_1.jpg) |
+| wan-2.jpg | 2024-06-09 | E2568 · CC0 | [Wanlimiao Commercial Street 2](https://commons.wikimedia.org/wiki/File:Wanlimiao_Commercial_Street_2.jpg) |
+| wan-3.jpg | 2024-06-09 | E2568 · CC0 | [Wanlimiao Commercial Street 3](https://commons.wikimedia.org/wiki/File:Wanlimiao_Commercial_Street_3.jpg) |
+| wan-4.jpg | 2024-06-09 | E2568 · CC0 | [Wanlimiao Commercial Street 4](https://commons.wikimedia.org/wiki/File:Wanlimiao_Commercial_Street_4.jpg) |
+| wan-5.jpg | 2024-06-09 | E2568 · CC0 | [Wanlimiao Commercial Street 5](https://commons.wikimedia.org/wiki/File:Wanlimiao_Commercial_Street_5.jpg) |
