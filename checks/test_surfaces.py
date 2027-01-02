@@ -16,6 +16,10 @@ import people
 import carry
 import vehicles
 import wanlimiao
+import arcade
+import market
+import shopfronts
+import streetside
 from mesh import ROOT, groups
 
 
@@ -27,10 +31,11 @@ class SurfaceTests(unittest.TestCase):
         """Project co-directed coplanar faces onto their two remaining axes."""
         planes = defaultdict(list)
         for (group, material), blocks in groups.items():
-            if group != part or material not in materials:
+            if (part is not None and group != part) or material not in materials:
                 continue
             for x, y, z, w, h, d, co, si, *rgb in blocks:
-                self.assertEqual((co, si), (1, 0), "Check assumes axis-aligned blocks")
+                self.assertIn((abs(co),abs(si)), ((1,0),(0,1)), "Check assumes axis-aligned blocks")
+                if si: w,d=d,w
                 if y + h / 2 < min_y:
                     continue
                 for axis in range(3):
@@ -116,6 +121,26 @@ class SurfaceTests(unittest.TestCase):
             self.check_visible_planes(f"Canopy{style}", {"Leaf"}, 0)
             self.check_visible_planes(f"Distant{style}", {"Leaf"}, 0)
             groups.clear()
+
+    def test_street_display_kits(self):
+        streetside.kits()
+        for part,role in groups:
+            with self.subTest(part=part):
+                self.check_visible_planes(part, {role}, -1)
+
+    def test_shop_surfaces(self):
+        for k in range(3):
+            groups.clear()
+            market.shop(0,-1,k,False,lambda *args: None,wanlimiao.lantern)
+            # Steam particles move in the shader. Compare every static part together.
+            self.check_visible_planes(None,{mat for _,mat in groups if mat!='Steam'},-1)
+        groups.clear()
+        arcade.build(json.loads((ROOT/'data/landmarks/mixc.json').read_text())['profile']['arcade'])
+        self.check_visible_planes('MixArcade',{mat for _,mat in groups},-1)
+        for name in ('中山书店','咖啡','花房','眼镜'):
+            groups.clear()
+            shopfronts.window_pair(8.29,name,1)
+            self.check_visible_planes('Structure',{mat for _,mat in groups},-1)
 
     def test_lift_crown(self):
         xinbai.tower()

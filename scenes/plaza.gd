@@ -129,17 +129,18 @@ func _environment() -> void:
     sun.position = Vector3(-64,65,44)
     sun.look_at(Vector3.ZERO)
 
-func _lamp(at: Vector3, color: Color, power: float, radius: float) -> OmniLight3D:
+func _lamp(at: Vector3, color: Color, power: float, radius: float, indoor := false) -> OmniLight3D:
     var lamp := OmniLight3D.new()
     lamp.name = "LGT_Practical_%02d" % lights.size()
     lamp.light_color = color
     lamp.set_meta("base",power)
+    lamp.set_meta("minimum", .77 if indoor else 0.)
     lamp.distance_fade_enabled=true
     lamp.distance_fade_begin=270.0
     lamp.distance_fade_length=70.0
     lamp.omni_range = radius
     lamp.omni_attenuation = 1.25
-    lamp.light_specular = 0.0 if radius < 6.0 else .22
+    lamp.light_specular = 0.0 if indoor or radius < 6.0 else .18
     lamp.position = at
     add_child(lamp)
     lights.append(lamp)
@@ -147,8 +148,9 @@ func _lamp(at: Vector3, color: Color, power: float, radius: float) -> OmniLight3
     return lamp
 
 func _set_lamp(lamp:OmniLight3D,glow:float) -> void:
-    lamp.visible=glow>.001 or weather.intensity>.5
-    lamp.light_energy=float(lamp.get_meta("base"))*maxf(glow,weather.intensity*.35)
+    var level:=maxf(lamp.get_meta("minimum"),glow)
+    lamp.visible=level>.001 or weather.intensity>.5
+    lamp.light_energy=float(lamp.get_meta("base"))*maxf(level,weather.intensity*.35)
 
 func _practicals() -> void:
     var street:Dictionary=city.config.street

@@ -15,6 +15,7 @@ var counters := {}
 var vehicles:Dictionary
 var avatar: MultiMesh
 var contact := MultiMesh.new()
+var foot_shades := MultiMesh.new()
 var beams := ShaderMaterial.new()
 var engine_count := 0
 var collider_pool: Array[StaticBody3D] = []
@@ -71,6 +72,17 @@ func setup(instances,lens:Camera3D,materials,config:Dictionary) -> void:
     shade.material_override=beams
     shade.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     add_child(shade)
+    var footprints:=MultiMeshInstance3D.new()
+    footprints.name="FootContact"
+    foot_shades.transform_format=MultiMesh.TRANSFORM_3D
+    foot_shades.mesh=patch
+    foot_shades.instance_count=model.walkers.size()
+    footprints.multimesh=foot_shades
+    var ink:=ShaderMaterial.new()
+    ink.shader=preload("res://shaders/foot_contact.gdshader")
+    footprints.material_override=ink
+    footprints.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    add_child(footprints)
     avatar.visible_instance_count=0
 
     for i in range(20): _grow_pool()
@@ -189,6 +201,7 @@ func _person_proxy(uid:int,scale_factor:float) -> StaticBody3D:
 
 func _render_people(player:Vector3) -> void:
     var nearby:={}
+    var shadows:=0
     for person in model.active_walkers:
         var dist:float=person.distance
         var dir:Vector3=(person.b-person.a).normalized()
@@ -203,9 +216,15 @@ func _render_people(player:Vector3) -> void:
         var coat:Color=person.tint
         coat.a=person.step if person.moving else -1.
         var id:String=person.id
-        if camera.position.distance_squared_to(at)>DETAIL_RANGE*DETAIL_RANGE: id+="Far"
+        if camera.position.distance_squared_to(at)>DETAIL_RANGE*DETAIL_RANGE:
+            id+="Far"
+        else:
+            var patch:=Basis.IDENTITY.scaled(Vector3(.91,1.,.71)*person.size)
+            foot_shades.set_instance_transform(shadows,Transform3D(patch,at+Vector3.UP*.047))
+            shadows+=1
         _draw(id,Transform3D(Basis(Vector3.UP,atan2(dir.x,dir.z)).scaled(Vector3.ONE*person.size),at),coat)
 
+    foot_shades.visible_instance_count=shadows
     for uid in pedestrian_proxies.keys():
         if nearby.has(uid):continue
         var old:StaticBody3D=pedestrian_proxies[uid]

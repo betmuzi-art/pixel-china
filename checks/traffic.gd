@@ -39,6 +39,23 @@ func _sweep(block:Vector3,delay:float,remote:=false) -> void:
     check(conflicts==0 and min_space>=1.6,"Intersection conflict or tailgating")
     check(passes[0]>0 and passes[1]>0 and not held_at_end,"Lane starved after release")
 
+func _customers() -> void:
+    var cfg:Dictionary=DATA.data.duplicate(true)
+    cfg.customers=[{"start":Vector3(0,0,3),"counter":Vector3(0,0,-3),"style":"Shopper","pause":5.,"offset":0.}]
+    var sim=Traffic.new(cfg)
+    var guest:Dictionary=sim.walkers.filter(func(p):return p.axis==-3)[0]
+    var duration:float=guest.distance/guest.pace
+    sim.elapsed=duration+2.
+    sim._browse(guest)
+    check(not guest.moving and guest.b==cfg.customers[0].counter and guest.t==1.,"Not facing the counter")
+    sim.elapsed=1.5*duration+5.
+    sim._browse(guest)
+    check(guest.moving and absf(guest.t-.5)<.001 and guest.b==cfg.customers[0].start,"No return trip")
+    sim.focus(Vector3(800,0,800))
+    sim.elapsed=3.*duration+6.6+1.
+    sim.focus(Vector3.ZERO)
+    check(not guest.moving and guest.b==cfg.customers[0].counter and guest.t==1.,"Lost remote customer phase")
+
 func _pedestrians() -> void:
     var sim=Traffic.new(DATA.data)
     var walker:Dictionary=sim.walkers.filter(func(w):return w.axis==-1)[0]
@@ -132,6 +149,7 @@ func _vehicle_models(streets) -> void:
 
 func _run():
     _pedestrians()
+    _customers()
     _brake_lights()
     _sweep(OFF_ROAD,0.)
     _sweep(OFF_ROAD,0.,true)

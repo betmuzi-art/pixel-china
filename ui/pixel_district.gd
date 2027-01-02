@@ -220,6 +220,10 @@ func _promenade(site:Dictionary):
         _r(u,v,12,8,"navy")
         _r(u+1,v+1,10,6,["brick","orange","deep","blue"][i%4])
         _r(u+1,v+2,10,1,"warm")
+        if i<s.get("open_shops",0):
+            var door:=u+1 if i%2 else u+9
+            _r(door,v if i%2 else v+4,2,5,"path")
+            _r(u+2,v+4,8,1,"path")
     _block(theatre-15,z-22,30,11,"brick","coral","warm")
     _r(theatre-8,z-24,16,7,"navy")
     _r(theatre-6,z-21,12,2,"warm")
@@ -365,6 +369,14 @@ func _mall(site:Dictionary):
         _r(x-5,z+15,1,23,"pearl")
         for i in range(7):_pixel(x-7,z+17+3*i,"ochre")
 
+    if data.get("profile",{}).has("arcade"):
+        var room:Dictionary=data.profile.arcade
+        var tr:Transform3D=site.transform
+        _local_rect(tr,[-room.half_width,-room.depth,room.half_width,-3,"ink"])
+        _local_rect(tr,[-room.half_width+1,-room.depth+1,-3,-4,"deep"])
+        _local_rect(tr,[3,-room.depth+1,room.half_width-1,-4,"brick"])
+        _local_rect(tr,[-3,-room.depth+1,3,2,"path"])
+        _local_rect(tr,[-8,-11,8,-9,"path"])
     if data.has("court"):
         _court(site.transform,data.court)
 

@@ -4,7 +4,17 @@
 
 《像素中国：石家庄》是一款以石家庄为背景、采用方块画风的城市生活模拟游戏（“像素中国”系列首个城市）。可以从万象城出发，过中山西路到新百广场，再沿中华北大街走到湾里庙，穿过民族路夜市去看天幕、戏台和喷泉。三处地标分别记录到访时间。
 
-![两座商场与中山西路](views/both_dusk.png)
+![两座商场与中山西路](tools/reference/stills/both_dusk.jpg)
+
+## 进店逛一圈
+
+**万象城一层**　按 **6**、**F**，沿红毯直走，穿过中间敞开的门。左手是[中山书店](views/shops/books.jpg)，右手是[正太咖啡](views/shops/coffee.jpg)。在太行山壁画前转身，沿原路出门。按 **R** 下雨时，可在屋里避雨，回到街上又能听到湿地脚步声。
+
+![从万象城中庭看书店和咖啡区](views/shops/arcade.jpg)
+
+**民族路夜市**　从初始画面连按两次 **0**，按 **T** 亮灯，再按 **F** 或 **V** 步行。向东依次经过左侧的[缸炉烧饼](views/shops/stall0.jpg)、右侧的[老冰糕](views/shops/ice.jpg)和左侧的[正定八大碗](views/shops/steamer.jpg)。面对柜台，沿右边地垫上的箭头进店，可以绕到[后排餐桌](views/shops/tables0.jpg)。从商亭背后可看[沿街橱窗](views/shops/walkway.jpg)。
+
+![湾里庙西段的商亭和灯箱](tools/reference/stills/wanlimiao_market_dusk.jpg)
 
 ## 逛湾里庙
 
@@ -19,7 +29,7 @@
 在本机双击 [启动像素中国.command](启动像素中国.command)。也可以用 [Godot 4.8 标准版](https://godotengine.org/download/archive/4.8-stable/) 导入 [project.godot](project.godot)，完成首次导入后按 F5。运行游戏无需 Python、外部素材或第三方插件。
 
 1. 启动后默认对着万象城。按 **8** 拍双地标全景，按 **6** 回万象城。
-2. 按 **V** 进入第三人称。左下角的像素地图会跟着你走，按住 **W** 走到玻璃中庭，出现到访提示后转身。
+2. 按 **V** 进入第三人称。左下角的像素地图会跟着你走，按住 **W** 走到玻璃中庭，到访后可进店逛一圈，再回到门口。
 3. 沿金色指引线走到斑马线，跟随过街人群走向新百广场。地图固定北朝上，蓝白箭头表示视线方向，红色图钉表示目标，绿色对勾表示已到访。
 4. 走到新百广场转角大屏下面的入口，沿新百西墙往北，绕开门楼基座走进湾里庙西门。按 **N** 切换目的地。到访进度会自动保存在本机，下次启动仍然保留。
 
@@ -55,17 +65,17 @@
 
 游戏启动时用首帧预热 4× 抗锯齿。之后均衡模式在超过 300 万像素时使用 2× MSAA，其余尺寸使用 4×。精细模式始终使用 4×。画面保留窗口分辨率，雨天倒影由低分辨率镜像视角近似。
 
-![万象城傍晚](views/mixc_dusk.png)
+![万象城傍晚](tools/reference/stills/mixc_dusk.jpg)
 
 ## 版本范围
 
 - 三个主地标读取相同格式的模型、机位、入口、碰撞和灯光配置，近处显示完整模型，远处切为简化轮廓。12 个外围楼群区块按距离加载，核心路口常驻。
 - 按 **V** 可以看到戴黄色耳机、背青色山景背包的主角。街上有普通行人、配送员、购物者、通勤族、读者、长者、跑者和游客[八种造型](views/characters.jpg)。
-- 12 条车道共 84 辆车，有[轿车、出租车、面包车和 1 路公交车](views/vehicles.jpg)。在路边能看到司机、乘客、转动的车轮和冀 A 车牌。车辆会等待路口清空，公交车在站台停靠。减速和停车时刹车灯会变亮。街区共配置 391 名行人，远处的行人按距离暂停绘制。
+- 12 条车道共 84 辆车，有[轿车、出租车、面包车和 1 路公交车](views/vehicles.jpg)。在路边能看到司机、乘客、转动的车轮和冀 A 车牌。车辆会等待路口清空，公交车在站台停靠。减速和停车时刹车灯会变亮。街区共配置 399 名行人，其中 8 名顾客会去柜台或展桌前停留，再转身离开。远处的行人按距离暂停绘制。
 - 玩家到访以入口距离判定。切换机位不会自动打卡。存档位于 `pixel-china` 用户目录下的 `user://visits-v1.json`，当前只保存地标首次到访时间。
-- 可步行范围包括原路口、万象城四周及下沉广场、湾里庙主街和通向南门的支路。黎明街、自强路可步行，车流模拟仍限于原十字路口。湾里庙商亭、戏楼、塔楼门厅、底商和车库口为外景。负一层商铺和地铁标识为外观布景。人车按预设路线活动，小地图提供步行指引。驾驶、进入商场和在店内消费等互动尚未实现。方块仅作为美术风格，已取消建造系统。
+- 可步行范围包括原路口、万象城四周、下沉广场、首层中庭和两侧店面、湾里庙主街、西段前三家商亭和通向南门的支路。黎明街、自强路可步行，车流模拟仍限于原十字路口。其余 29 座商亭可看柜台陈列。新百广场、万象城其余楼层、戏楼、塔楼门厅、沿街底商和车库口仍为外景。现阶段可以进店参观，暂不支持点单、付款、入座或驾驶。方块仅作为美术风格，已取消建造系统。
 
-[后续开发方向](docs/ROADMAP.md) ｜ [架构说明](docs/ARCHITECTURE.md) ｜ [地图数据格式](docs/WORLD_FORMAT.md) ｜ [建筑比例规范](docs/BUILDING_SCALE.md) ｜ [本机测试记录](views/performance-v03.txt) ｜ [四塔改造后复测](views/mixc-v03.txt) ｜ [湾里庙与环线实测](views/wanlimiao-v03.txt) ｜ [扩图性能评估与复测](docs/SCALABILITY.md)
+[商铺建模与实机验收](docs/SHOPS.md) ｜ [后续开发方向](docs/ROADMAP.md) ｜ [架构说明](docs/ARCHITECTURE.md) ｜ [地图数据格式](docs/WORLD_FORMAT.md) ｜ [建筑比例规范](docs/BUILDING_SCALE.md) ｜ [本机测试记录](views/performance-v03.txt) ｜ [四塔改造后复测](views/mixc-v03.txt) ｜ [湾里庙与环线实测](views/wanlimiao-v03.txt) ｜ [扩图性能评估与复测](docs/SCALABILITY.md)
 
 ## 实景参考台
 
@@ -75,7 +85,7 @@
 
 ## 运行检查
 
-在项目根目录执行。测试使用独立到访记录。最后六项需要图形环境，有窗口的交通检查会额外读取车轮变换和灯光数据。性能测试时保持游戏在前台。`--quality-switch` 单独测量雨夜首次和再次按 Q 后 40 帧内的最长帧耗时及新增渲染管线特化编译次数。
+在项目根目录执行。测试使用独立到访记录。最后八项需要图形环境，有窗口的交通检查会额外读取车轮变换和灯光数据。性能测试时保持游戏在前台。`--quality-switch` 单独测量雨夜首次和再次按 Q 后 40 帧内的最长帧耗时及新增渲染管线特化编译次数。
 
 ```sh
 godot --headless --path . --import
@@ -94,6 +104,9 @@ godot --headless --path . --script res://checks/mixc.gd
 godot --headless --path . --fixed-fps 60 --script res://checks/daily_life.gd
 godot --headless --path . --fixed-fps 60 --script res://checks/court.gd
 godot --headless --path . --fixed-fps 60 --script res://checks/walk_district.gd
+godot --headless --path . --fixed-fps 60 --script res://checks/shops.gd
+godot --path . --resolution 1920x1080 --fixed-fps 15 --script res://checks/shops.gd -- --visual
+godot --path . --resolution 2560x1440 --script res://checks/performance.gd -- --shops
 godot --path . --resolution 1280x720 --script res://checks/traffic.gd
 godot --path . --resolution 1600x900 --script res://checks/walk_district.gd -- --visual
 godot --path . --resolution 2560x1440 --script res://checks/performance.gd -- --promenade

@@ -35,7 +35,13 @@ void fragment(){
     }else{
         vec2 cut=abs(fract(p/vec2(1.5,1.25))-.5);
         base*=.824+.16*chips+.126*fleck+.058*patches;
-        if(wp.y<-.01)base*=1.-.21*smoothstep(.476,.498,max(cut.x,cut.y))*(1.-smoothstep(.08,.20,fw));
+        float joints = 1.-smoothstep(.05,.17,fw);
+        if(wp.y<-.01 || abs(wp.y-.014)<.001){
+            // Broad granite courses stay legible at eye level, then fade before aliasing.
+            float groove=smoothstep(.485,.498,max(cut.x,cut.y));
+            base*=1.-.24*groove*joints;
+            base*=1.+.038*(hash(floor(p/vec2(1.5,1.25)))-.5)*joints;
+        }
         base*=vec3(1.02,1.,.97);
     }
     SPECULAR=.28+.12*wet;

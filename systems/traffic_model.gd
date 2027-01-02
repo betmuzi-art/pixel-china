@@ -76,6 +76,13 @@ func _init(config: Dictionary) -> void:
     for r in config.sidewalks:
         var height:float=r[5] if r.size()>5 else 0.
         _route(Vector3(r[0],height,r[1]),Vector3(r[2],height,r[3]),int(r[4]))
+    for stop_at in config.get("customers",[]):
+        _route(stop_at.start,stop_at.counter,1,-3)
+        var guest:Dictionary=walkers.back()
+        guest.visit=stop_at
+        guest.id=stop_at.style
+        guest.pace=1.08+.08*(guest.uid%4)
+        _browse(guest)
     for i in range(int(station.queue)):
         var pt:=Vector3(station.position[0]-2.65+1.21*i,0,station.position[1]-1.17+.12*(i%2))
         _route(pt,pt+Vector3(.01,0,-.01),1)
@@ -151,7 +158,24 @@ func focus(at:Vector3) -> void:
         if Grid.distance_sq(person.bounds,point)>WALK_RANGE*WALK_RANGE:continue
         if person.axis==-1 and person.last_update<elapsed:
             _resume_walk(person,elapsed-person.last_update)
+        if person.axis==-3:_browse(person)
         active_walkers.append(person)
+
+## Use absolute time for both local play and resuming a distant counter.
+## While waiting, a customer faces the counter until the return trip starts.
+func _browse(person: Dictionary) -> void:
+    var visit: Dictionary = person.visit
+    var duration: float = person.distance / person.pace
+    var cycle: float = duration*2. + visit.pause + 1.6
+    var phase := fposmod(elapsed+visit.offset,cycle)
+    var returning: bool = phase >= duration+visit.pause
+    var t: float = phase-(duration+visit.pause) if returning else phase
+    person.a=visit.counter if returning else visit.start
+    person.b=visit.start if returning else visit.counter
+    person.moving=t<duration
+    person.t=minf(t/duration,1.)
+    person.step=fposmod(minf(t,duration)*person.pace*5.45/person.size,TAU)
+    person.last_update=elapsed
 
 ## Skip whole return trips, including the wait at each end. Crossing clearance
 ## always uses live pedestrians and never takes this shortcut.
@@ -187,6 +211,7 @@ func advance(dt:float,observer:=Vector3(0,-500,0),remote:=false) -> void:
         if person.axis==-1:
             _walk(person,dt)
             person.last_update=elapsed
+        elif person.axis==-3:_browse(person)
         if absf(person.a.y-observer.y)<1.5 or person.sidestep!=Vector3.ZERO:
             _pass_player(person,observer,dt)
 

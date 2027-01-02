@@ -192,10 +192,26 @@ func landmark(scene:Node3D,site:Dictionary) -> StaticBody3D:
             box(Vector3(a.x-.5-i,a.height/2,a.z+depth*.5),Vector3(1,a.height,depth))
     if site.data.has("profile"):
         var p:Dictionary=site.data.profile
+        var arcade:Dictionary=p.get("arcade",{})
         for j in range(int(p.start),int(p.end),int(p.step)):
             var u:float=j+p.step*.5
             var depths:=Map.profile_depths(p,u)
-            box(Vector3(u,p.height*.5,-(depths.y+depths.x)*.5+.22),Vector3(p.step,p.height,depths.y-depths.x+.44))
+            var front := -depths.x + .44
+            if not arcade.is_empty() and absf(u)<arcade.half_width:
+                var depth:float=arcade.depth
+                var lintel:float=arcade.ceiling
+                # Leave the walkable volume hollow from the door to the back wall.
+                box(Vector3(u,(p.height+lintel)*.5,(front-depth)*.5),Vector3(p.step,p.height-lintel,depth+front))
+                front=-depth
+            box(Vector3(u,p.height*.5,(front-depths.y)*.5),Vector3(p.step,p.height,depths.y+front))
+        if not arcade.is_empty():
+            var half:float=arcade.half_width
+            var door:float=arcade.door_width*.5
+            var top:float=arcade.ceiling
+            for s in [-1,1]:
+                box(Vector3(s*(half+door)*.5,top*.5,-.56),Vector3(half-door,top,1.98))
+                box(Vector3(s*(door + 0.867),2.15,.794),Vector3(1.734,4.3,.912))
+            box(Vector3(0,(top+arcade.door_height)*.5,-.38),Vector3(door*2,top-arcade.door_height,1.68))
         for tower in site.data.get("towers",[]):
             var frame:=Map.tower_transform(tower,p.height)
             var height:float=tower.height-p.height

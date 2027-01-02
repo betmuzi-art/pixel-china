@@ -13,6 +13,8 @@ var probe:=ReflectionProbe.new()
 var reflected_phase:=-1
 var ready_frames:=0
 var road:ShaderMaterial
+var roof_eye:=Vector3.INF
+var mirror_suspended:=false
 
 func setup(scene) -> void:
     plaza=scene
@@ -66,6 +68,31 @@ func setup(scene) -> void:
     drops.visible=false
     add_child(drops)
 
+func _update_roofs() -> void:
+    # The rain cloud extends 22 m each way and is offset by 7 m in front of
+    # the camera. Changes farther than its reach need no shader update.
+    var eye:Vector3=plaza.cam.global_position
+    if eye.distance_squared_to(roof_eye)<16.:return
+    roof_eye=eye
+    var rects:=PackedVector4Array()
+    var axes:=PackedVector4Array()
+    var area:=Rect2(Vector2(eye.x,eye.z),Vector2.ZERO).grow(44.)
+    for index in plaza.city.grid.query(area):
+        var site:Dictionary=plaza.city.sites[index]
+        var local:Vector3=site.inverse*eye
+        var axis:Vector3=site.transform.basis.x
+        for room:AABB in site.rooms:
+            if not room.grow(44.).has_point(local):continue
+            var centre:Vector3=site.transform*room.get_center()
+            rects.append(Vector4(centre.x,centre.z,room.size.x*.5,room.size.z*.5))
+            axes.append(Vector4(axis.x,axis.z,centre.y+room.size.y*.5,0))
+    var count:=mini(rects.size(),8)
+    rects.resize(8)
+    axes.resize(8)
+    falling.set_shader_parameter("roof_rect",rects)
+    falling.set_shader_parameter("roof_basis",axes)
+    falling.set_shader_parameter("roof_count",count)
+
 func _sync_mirror() -> void:
     var cam:Camera3D=plaza.cam
     var tr:=cam.global_transform
@@ -91,8 +118,9 @@ func set_umbrella(opened:bool) -> void:
 func wet(on:bool, immediate:=false) -> void:
     raining=on
     if on:
-        _sync_mirror()
-        mirror.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+        mirror_suspended=plaza.landmarks.enclosed
+        if not mirror_suspended:_sync_mirror()
+        mirror.render_target_update_mode=SubViewport.UPDATE_DISABLED if mirror_suspended else SubViewport.UPDATE_ALWAYS
     if immediate:
         wetness=1. if on else 0.
         intensity=wetness
@@ -103,7 +131,7 @@ func _apply() -> void:
         plaza.paint(key).set_shader_parameter("rain",wetness)
     plaza.sky_material.set_shader_parameter("rain",intensity)
     falling.set_shader_parameter("amount",intensity)
-    drops.visible=intensity>.005
+    drops.visible=intensity>.005 and not mirror_suspended
     if wetness==0. and not raining:
         mirror.render_target_update_mode=SubViewport.UPDATE_DISABLED
 
@@ -114,8 +142,14 @@ func _process(dt:float) -> void:
         # Moving a once-updated probe requests a fresh capture at a time boundary.
         probe.position.x=-10.+reflected_phase*.04
     if wetness>0. or raining:
-        _sync_mirror()
-        drops.position=plaza.cam.position-plaza.cam.basis.z*7.+Vector3.UP*2.
+        if mirror_suspended!=plaza.landmarks.enclosed:
+            mirror_suspended=plaza.landmarks.enclosed
+            mirror.render_target_update_mode=SubViewport.UPDATE_DISABLED if mirror_suspended else SubViewport.UPDATE_ALWAYS
+            drops.visible=intensity>.005 and not mirror_suspended
+        if not mirror_suspended:
+            _sync_mirror()
+            _update_roofs()
+            drops.position=plaza.cam.position-plaza.cam.basis.z*7.+Vector3.UP*2.
     var target:=1. if raining else 0.
     if wetness!=target or intensity!=target:
         intensity=move_toward(intensity,target,dt*1.05)

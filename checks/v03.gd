@@ -60,7 +60,13 @@ func _run():
             line.to=tr*Vector3(0,1,9)
             var passage:=PhysicsRayQueryParameters3D.create(tr*Vector3(-10,1,4.5),tr*Vector3(10,1,4.5),1)
             check(space.intersect_ray(passage).is_empty(),"Arch blocks pedestrians")
-        check(not space.intersect_ray(line).is_empty(),"Missing entrance collision: "+site.id)
+        if site.data.get("profile",{}).has("arcade"):
+            check(space.intersect_ray(line).is_empty(),"Main doors are blocked")
+            for s in [-1,1]:
+                var pane:=PhysicsRayQueryParameters3D.create(tr*Vector3(4*s,1,4),tr*Vector3(4*s,1,-2),1)
+                check(not space.intersect_ray(pane).is_empty(),"Fixed entrance glass has no collision")
+        else:
+            check(not space.intersect_ray(line).is_empty(),"Missing entrance collision: "+site.id)
         if site.data.has("quarter_circle"):
             var rear:Vector3=tr*Vector3(0,1,-site.data.quarter_circle.back)
             var wall:=space.intersect_ray(PhysicsRayQueryParameters3D.create(rear+Vector3.FORWARD*2,rear+Vector3.BACK*2,1))

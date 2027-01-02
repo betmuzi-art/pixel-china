@@ -240,6 +240,75 @@ class CityChecks(unittest.TestCase):
                     x,z=[u+(v-u)*k/steps for u,v in zip(a,b)]
                     self.assertTrue(any(l<=x<=r and t<=z<=bottom for l,t,r,bottom in self.city['walk_areas']))
 
+    def test_customer_routes(self):
+        for site in self.sites:
+            for visit in site.get('customers',[]):
+                self.assertIn(visit['style'],self.transport['pedestrian_styles'])
+                self.assertGreater(visit['pause'],0)
+                a,b=visit['from'],visit['counter']
+                self.assertGreater(math.dist(a,b),1.5)
+                stops=list(site['boxes'])
+                if 'layout' in site:stops+=read(site['layout'].removeprefix('res://'))['boxes']
+                if 'frontage' in site:stops+=read(site['frontage'].removeprefix('res://'))
+                for x,y,z,w,h,d,*angle in stops:
+                    if y-h/2>2:continue
+                    theta=math.radians(angle[0] if angle else 0)
+                    for i in range(51):
+                        dx,dz=[a[j]+(b[j]-a[j])*i/50 for j in (0,2)]
+                        dx,dz=dx-x,dz-z
+                        u=dx*math.cos(theta)-dz*math.sin(theta)
+                        v=dx*math.sin(theta)+dz*math.cos(theta)
+                        self.assertGreater(max(abs(u)-w/2,abs(v)-d/2),.35,(visit,x,z))
+
+    def test_street_displays_and_interiors(self):
+        sites={s['id']:s for s in self.sites}
+        site=sites['wanlimiao']
+        plan=read(site['layout'].removeprefix('res://'))
+        east=site['street']
+        assets=Model(ROOT/'assets/street_life.glb')
+        near=Model(ROOT/'assets/wanlimiao.glb')
+        far=Model(ROOT/'assets/lod/wanlimiao_far.glb')
+        self.assertEqual(east['open_shops'],3)
+        for i,centre in enumerate(east['shops'][:east['open_shops']]):
+            side=1 if i%2 else -1
+            self.assertIn([centre,7.5*side],[room[:2] for room in plan['rooms']])
+            self.assertIn('CloseShop%d__Solid'%i,near.meshes)
+            if i!=1:self.assertIn('CloseShop%d__Steam'%i,near.meshes)
+            # Check the door all the way to the seating aisle, at capsule width.
+            for x,y,z,w,h,d in plan['boxes']:
+                if y-h/2>2:continue
+                if z*side+d/2<0 or z*side-d/2>9:continue
+                self.assertGreater(abs(centre-4.36*side-x)-w/2,.35)
+        self.assertFalse(any(k.startswith('CloseShop') for k in far.meshes))
+        self.assertEqual(len(plan['displays']),len(set(map(tuple,plan['displays']))))
+        trays=0
+        for name,x,y,z,yaw in plan['displays']:
+            role='Leaf' if name.startswith('Canopy') else 'Solid'
+            if name.startswith('Badge'):role='Poster'
+            self.assertIn(name+'__'+role,assets.meshes)
+            self.assertTrue(all(math.isfinite(n) for n in (x,y,z,yaw)))
+            if name.startswith('Tray'):trays+=1
+        self.assertEqual(trays,2*(len(east['shops'])-east['open_shops']))
+        self.assertIn('TreeGrate__Solid',assets.meshes)
+        mall=sites['mixc']
+        hall=mall['profile']['arcade']
+        self.assertGreater(hall['door_height'],1.81)
+        self.assertGreater(hall['door_width'],2*.29)
+        self.assertLess(hall['door_width'],2*hall['half_width'])
+        self.assertLess(hall['ceiling'],mall['profile']['height'])
+        model=Model(ROOT/'assets/mixc.glb')
+        self.assertIn('MixArcade__Solid',model.meshes)
+        self.assertIn('TypeArcade__Light',model.meshes)
+        # A reintroduced facade, opaque slab or glazing in the doorway must fail.
+        for key in model.meshes:
+            if not key.startswith(('MixFacade__','MixEntrance__','MixArcade__')):continue
+            points=model.vertices(key)
+            for i in range(0,len(points),4):
+                xs,ys,zs=zip(*points[i:i+4])
+                if max(ys)<.13 or min(ys)>2.1:continue
+                if max(zs)<-hall['depth']+1 or min(zs)>4:continue
+                self.assertTrue(min(xs)>.93 or max(xs)<-.93,key+' blocks central aisle')
+
     def test_vehicle_meshes(self):
         model=Model(ROOT/'assets/street_life.glb')
         specs=self.transport['vehicle_models']

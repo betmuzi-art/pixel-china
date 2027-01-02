@@ -6,6 +6,8 @@ from math import cos, sin, pi, sqrt
 from random import Random
 
 import mesh
+import market, streetside, shopfronts
+from market import FOOD
 from mesh import ASSETS, ROOT, LATIN, IVORY, box, lettering, place, save, span
 
 GOLD, RED, INK, TEAL = 'ffc169', 'c73a31', '19283d', '246465'
@@ -13,8 +15,6 @@ TILE, BRASS, PAPER = '344257', 'a56c42', 'ffe9c1'
 NAMES = ('燕赵书局','石门礼物','井陉陶坊','北方照相馆','冀味小馆','老街茶社','梨园春',
          '太行花铺','布衣巷','麦香坊','槐安唱片','正太咖啡','平山山货','春秋百货','常山文具',
          '栾城酥饼','赵州茶点','少年书店','铁道模型','一针一线','晚风花店','红星鞋帽','石门影像','桥西糕点')
-FOOD = ('缸炉烧饼','老冰糕','正定八大碗','雪梨汤','手作糖画','牛肉板面','鲜花铺','桥头烤串',
-        '驴肉火烧','酸枣汁','剪纸工坊','石门邮局','铁板浮雕','炸糕铺','藁城宫面','赵县梨膏')
 PALETTE = ('a74639','266c72','b76431','305889','873451','396855','775343','514780')
 
 
@@ -245,23 +245,11 @@ def canopy(a,b,far):
                         for j in range(3):box(8.39*k,.27*j-.27,.75,7.39-.87*j,.105,.12,'8ddcef','Light')
 
 
-def counter(width,kind):
+def counter(width):
     # Visible stock behind the open counter, assembled in the shop's local frame.
     box(0,.52,.46,width,1.03,.88,'80543c')
     box(0,1.07,.51,width+.14,.13,1.02,'e9c192')
     box(0,.21,.93,width-.12,.12,.07,'f9a557','Rim')
-    for k in range(7):
-        u=(k-3)*width/7.65
-        col=['ed8244','f1d5a4','82a874','c3563c','ffc455'][(k+kind)%5]
-        if kind%3==0:
-            box(u,1.23,.52,.37,.18,.35,'eacdb3')
-            box(u,1.39,.52,.33,.16,.31,col)
-        elif kind%3==1:
-            box(u,1.42,.55,.28,.55,.28,col)
-            box(u,1.74,.55,.21,.11,.21,'fff6de')
-        else:
-            box(u,1.25,.54,.18,.28,.17,BRASS)
-            for i in range(3):box(u,1.48+i*.22,.54,.205,.21,.205,RED if i%2==0 else GOLD)
     for s in (-1,1):
         box(s*width*.34,2.98,.73,.042,.72,.042,INK)
         box(s*width*.34,2.56,.73,.44,.23,.4,BRASS)
@@ -284,15 +272,20 @@ def kiosk(x,side,k,far):
                 box(0,2,4.01,11.87,3.67,.21,'3a6171','Shop')
                 box(0,4.07,4.34,12.31,1.03,.53,color)
                 for j in range(15):
-                    box((j-7)*.82,3.47,4.58,.819,.15,1.54,IVORY if j%2 else color)
+                    tone=IVORY if (j+k)%2 else color
+                    if k%3==0:
+                        for r in range(3):box((j-7)*.82,3.61-r*.159,4.06+.547*r,.819,.18,.566,tone)
+                    else:
+                        box((j-7)*.82,3.47,4.58,.819,.15,1.54,tone if k%3==1 else INK)
+                        if k%3==1:box((j-7)*.82,3.31,5.27,.816,.197,.09,tone)
                 box(0,3.35,5.31,12.35,.096,.075,'ffcc85','Rim')
                 for p in [-5.9,-.1,5.9]:
                     box(p,1.78,4.22,.22,3.42,.46,INK)
                 if s>0:
                     name=FOOD[k%len(FOOD)]
                     sign(name,0,4.12,4.65,len(name)*1.03,.81)
-                    with place(-3,0,4.13):counter(5.15,k)
-                    with place(3,0,4.13):counter(5.18,k+1)
+                    with place(-3,0,4.13):counter(5.15)
+                    with place(3,0,4.13):counter(5.18)
                     for u in (-5.6,5.6):lantern(u,2.87,5.14,.315)
                 else:
                     for i in range(5):box((i-2)*2.1,1.71,4.19,.087,3.36,.157,BRASS)
@@ -308,6 +301,14 @@ def kiosk(x,side,k,far):
                 sign('MINZU  '+str(k+1).zfill(2),0,5.12,.44,3.39,.3,GOLD,11,True)
         for j in range(3):
             box((j-1)*3.76,7.89,0,3.65,.19,5.81,'314254')
+        if k%3==0:
+            for n in range(3):
+                box(0,8.13+n*.25,0,12.61-n*.89,.25,7.78-n*1.94,'344257')
+            box(0,8.813,0,11.13,.21,.426,'af7548')
+        elif k%3==1:
+            for s in (-1,1):
+                box(0,8.187,3.38*s,12.94,.84,.24,color)
+                box(0,8.63,3.38*s,12.98,.097,.34,'b7e8dd','Rim')
 
 
 def block(x,z,width,depth,height,angle,k,far,heritage=False):
@@ -316,9 +317,18 @@ def block(x,z,width,depth,height,angle,k,far,heritage=False):
     with place(x,0,z,angle,section):
         wall=['b89d83','ac6551','9f9386','9aafae','5a7684','c7b99f','b9b7aa'][k%7]
         if heritage:wall='ad4a35'
-        box(0,height/2,-depth/2,width,height,depth,wall)
+        recessed=x<100 and not far
+        if recessed:
+            # The first south plots have just 2.15 m before Xinbai's north wall.
+            box(0,(height+3.84)/2,-depth/2,width,height-3.84,depth,wall)
+            box(0,1.92,-(depth+1.754)/2,width,3.84,depth-1.754,wall)
+            for s in (-1,1):box(s*(width*.5-.158),1.91,-.846,.315,3.82,2.13,wall)
+            if x<25 and depth>6:
+                with place(-width/2,0,-depth/2,-90):shopfronts.end_wall(depth,height,k)
+        else:
+            box(0,height/2,-depth/2,width,height,depth,wall)
         box(0,height+.3,-depth/2,width+.24,.61,depth+.31,'455361')
-        box(0,2.51,.07,width-.3,4.96,.25,'33546c','Glass')
+        if not recessed:box(0,2.51,.07,width-.3,4.96,.25,'33546c','Glass')
         box(0,5.06,.28,width+.12,.29,.81,'fcce8f','Rim')
         if height>8:
             box(0,(height+5.72)/2,.045,width-.75,height-6.48,.24,'477181' if k%2 else '304858','Windows')
@@ -349,8 +359,12 @@ def block(x,z,width,depth,height,angle,k,far,heritage=False):
                 sign(name,0,4.46,.53,min(len(name)*.97,step*.75),.82,IVORY,16)
                 box(0,3.77,.42,step-.14,.16,1.28,INK)
                 box(0,3.73,1.13,step-.12,.088,.1,GOLD,'Light')
+                if recessed:
+                    with place(name='ArcadeWindow%02d'%(x//36)):
+                        shopfronts.window_pair(step-.34,name,index)
                 for s in [-1,1]:
                     box(s*(step/2-.22),1.9,.03,.39,3.8,.65,wall)
+                    if recessed:continue
                     box(s*.75,1.72,.045,1.43,3.41,.22,'456574','Shop')
                     box(s*.1,1.53,.25,.046,.88,.073,'edd69f')
                     box(s*step*.31,1.86,.06,step*.22,2.59,.18,INK)
@@ -397,10 +411,11 @@ def furniture(x,side,k):
             box((i-2)*.64,.81,0,.63,.34+((k+i)%3)*.1,1.16,['507b42','467147','83a046'][(k+i)%3],'Leaf')
             box((i-2)*.64,1.1,.21,.21,.2,.23,['f58c94','f3b955','dc5c6f'][i%3])
         if k%2==0:
-            box(0,2.36,0,.34,3.8,.34,'6d4a36')
-            for j in range(3):
-                size=(3.25,4.36,2.8)[j]
-                box(j*.22,3.83+j*.98,0,size,.97,size*.86,['376b47','588740','86a348'][j],'Leaf')
+            for j in (-1,1):
+                for n in range(3):
+                    u=j*(.57+n*.389)
+                    box(u,1.102,-.32,.32,.238+n*.095,.31,'3f7752','Leaf')
+                    box(u,1.27+n*.048,-.34,.168,.14,.171,('ffc355','ffe195','e36b6c')[(n+k)%3])
         else:
             box(0,2.81,0,.17,5.62,.17,INK)
             box(0,5.17,0,.47,1.44,.48,'ffe3a3','Light')
@@ -418,6 +433,9 @@ def snack_cart(x,z,angle,k):
     """Striped, single-storey gift-box carts, distinct from the shopping pavilions."""
     with place(x,0,z,angle,'MarketCarts'):
         box(0,1.63,0,3.79,3.26,2.42,'b04430')
+        with place(0,1.63,-1.24,180):
+            box(0,0,0,2.92,2.64,.12,'712a24')
+            market.pictogram((0,0,0,3)[k%4],0,0,.13,2.54)
         box(0,1.91,1.24,3.49,1.66,.12,'43242c')
         for j in range(14):
             u=(j-6.5)*.266
@@ -493,7 +511,9 @@ def promenade(data,far):
     sky_a,sky_b=p['canopy']
     stage,water=p['theatre'],p['water']
     depth=p['south_gate']
-    layout={'boxes':[], 'paths':[], 'plots':[]}
+    layout={'boxes':[], 'paths':[], 'plots':[], 'displays':[], 'rooms':[]}
+    def add(name,x,y,z,angle):
+        layout['displays'].append([name,round(x,3),y,round(z,3),angle])
     def hit(x,z,w,d,h=1,y=0):
         layout['boxes'].append([round(a,3) for a in (x,y+h/2,z,w,h,d)])
     def building(x,z,w,d,h,angle,k,heritage=False):
@@ -503,6 +523,7 @@ def promenade(data,far):
         b=z-co*d/2
         dx,dz=(w,d) if co else (d,w)
         hit(a,b,dx,dz,h)
+        if x<100:hit(x,z+co*.194,w,.388,3.8)
         layout['plots'].append([round(v,2) for v in (a,b,dx,dz,h)])
     def path(x,z,u,v,n):
         layout['paths'].append([x,z,u,v,n,0])
@@ -523,6 +544,7 @@ def promenade(data,far):
         v=j*2+1
         hit(water,v,2*sqrt(100-v*v),2,.78)
     canopy(sky_a,sky_b,far)
+    layout['rooms'].append([(sky_a+sky_b)/2,0,sky_b-sky_a,25.4,13.62])
     for s in [-1,1]:
         for j in range(11):hit(sky_a+(sky_b-sky_a)*j/10,s*12.65,.64,.72,13.53)
     water_frontage(water,far)
@@ -590,16 +612,25 @@ def promenade(data,far):
         for i in range(49):
             x=13+i*22+(3 if side==1 else 0)
             if x>length-9 or abs(x-water)<36 or abs(x-stage)<22:continue
-            if not far:furniture(x,side,i+int(side==1))
+            k=i+int(side==1)
+            if not far:furniture(x,side,k)
+            if k%2==0:
+                for kind in ('MarketTrunk','Canopy%d'%((k//2)%3)):
+                    add(kind,x,0,side*14.05,((k//2+int(side>0))%4)*90)
             hit(x,side*14.05,3.48,1.57,1.1)
             hit(x-3.6*side,side*14.05,2.79,.67,.55)
-            if (i+int(side==1))%2==0:hit(x,side*14.05,.35,.35,4.65)
+            if k%2==0:hit(x,side*14.05,.35,.35,4.65)
             else:hit(x,side*14.05,.2,.2,5.94)
     for i,x in enumerate(p['shops']):
         side=(-1,1)[i%2]
+        if i<p['open_shops']:
+            layout['rooms'].append([x,side*7.5,12.4,7.8,7.92])
+            market.shop(x,side,i,far,hit,lantern)
+            continue
         kiosk(x,side,i,far)
         hit(x,7.5*side,12.53,8.21,7.81)
         hit(x,3.02*side,12.42,1.04,1.94)
+    streetside.fixtures(data,hit,add,far)
     for side in [-1,1]:
         for i in range(4):
             x=water+side*11.61
@@ -627,8 +658,17 @@ def promenade(data,far):
                 if side==1 and (x<240 or abs(x-water)<74):continue
                 h=rng.randrange(9,23)*3.25
                 z=side*rng.uniform(60,90)
-                box(x,h/2,z,27,h,24,'698498' if i%3 else '83949c','Far')
+                residential=i%4 in (1,2)
+                tint=('56748a','a89380','b4a28a','5d7987')[i%4]
+                box(x,h/2,z,27,h,24,tint,'Far' if residential else 'Stripe')
                 box(x,h+1,z,22,2,19,'a5b2b8')
+                if residential:
+                    for dx in (-8,0,8):
+                        box(x+dx,h*.494,z-side*12.32,2.64,h*.988,1.22,'dac7ae')
+                    box(x+4,h+2.63,z,9,1.51,6,'685b52')
+                else:
+                    box(x-3,h+2.9,z,12,2.03,14,'677986')
+                    box(x-3,h+4.13,z,12.61,.47,14.58,'b6c5c8')
         for z in range(-70,191,27):
             box(1123,19.5,z,35,39,24,'6e8391','Far')
         span(245,-.62,-112,1145,-.15,211,'a0a9a3','Road')

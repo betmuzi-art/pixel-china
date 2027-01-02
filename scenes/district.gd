@@ -45,6 +45,7 @@ func setup(lens: Camera3D, library_materials) -> void:
     trees = data.trees
     lamps = data.lamps
     batch("Lamp",0)
+    batch("TreeGrate",0,"Solid")
     for i in range(3):
         batch("Canopy%d"%i,0,"Leaf")
         batch("Distant%d"%i,0,"Leaf")
@@ -123,7 +124,7 @@ func _update_range() -> void:
     _update_props(point)
 
 func _update_props(point:Vector2) -> void:
-    # Only nearby cells can cross a canopy LOD boundary. Keep the same seven
+    # Only nearby cells can cross a canopy LOD boundary. Share the same
     # draw batches instead of creating seven render objects per city block.
     var next_close := {}
     for tile in nearby_tiles(point,145.).values():
@@ -145,6 +146,7 @@ func _update_props(point:Vector2) -> void:
     var groups := {}
     for prefix in ["Canopy","Distant"]:
         for n in range(3): groups[prefix+str(n)] = []
+    groups.TreeGrate = []
     if changed: groups.Lamp = []
     for tile in visible.values():
         if changed:
@@ -154,6 +156,8 @@ func _update_props(point:Vector2) -> void:
         for i in tile.trees:
             var p:Array = trees[i]
             var id := ("Canopy" if close_trees.has(i) else "Distant")+str((i*7+i/4)%3)
+            if close_trees.has(i) and not p[3]:
+                groups.TreeGrate.append(Transform3D(Basis.IDENTITY,Vector3(p[0],.006,p[1])))
             var scale_y:float = p[2]
             var scale_x := scale_y * (1.0+sin(float(i)*19.)*.095)
             var basis := Basis(Vector3.UP,(i%4)*PI*.5).scaled(Vector3(scale_x,scale_y,scale_y))

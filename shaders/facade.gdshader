@@ -126,7 +126,11 @@ void fragment(){
         if(tower) coord.x+=dot(round(wn.xz*100.),vec2(13.,7.));
         float pane=hash(floor(coord));
         float rim=step(.11,fract(coord.x))*step(tower?.24:.17,fract(coord.y));
+        // Office floors light in clusters, apartments vary by individual window.
+        float group=hash(floor(coord/vec2(3.,1.))+vec2(7.,13.));
         float warm=step(.76,pane);
+        if(tower || kind==20)warm=step(.71,.42*pane+.58*group);
+        else if(kind==13)warm=step(.68,pane);
         c*=.77+.18*pane+.20*smoothstep(0.,68.,wp.y);
         if(tower){
             c*=.80+.24*rim+.12*hash(vec2(floor(coord.x),.7));
@@ -145,7 +149,8 @@ void fragment(){
                 rim*=1.-band;
             }
         }
-        EMISSION=night*mix(vec3(.009,.034,.068),vec3(.86,.47,.16),warm*rim)*step(abs(wn.y),.8)*(tower?.63:1.);
+        vec3 lamp=kind==20 ? vec3(.46,.61,.77) : mix(vec3(1.,.53,.185),vec3(.65,.55,.38),step(.59,group));
+        EMISSION=night*mix(vec3(.009,.034,.068),lamp,warm*rim)*step(abs(wn.y),.8)*(tower?.63:1.);
         ROUGHNESS=tower?.23:.38;
         SPECULAR=.38;
     } else if(kind==12){

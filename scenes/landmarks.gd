@@ -15,6 +15,8 @@ var loading := {}
 var eye: Vector2
 var footprints := {}
 var physics_eye := Vector2.INF
+var enclosed := false
+var outdoor_far := 0.
 var collisions := preload("res://world/collisions.gd").new()
 
 func setup(scene: Node3D) -> void:
@@ -95,12 +97,18 @@ func _attach(job: Dictionary, scene: PackedScene) -> void:
             for step in model.find_children("*__Tread","MeshInstance3D",true,false):
                 step.set_instance_shader_parameter("belt_speed", float(site.data.court.speed))
         for l in site.data.get("lights", []):
-            slot.lights.append(plaza._lamp(site.transform * city.point(l), Color(l[3]), l[4], l[5]))
+            var at := City.point(l)
+            slot.lights.append(plaza._lamp(site.transform * at, Color(l[3]), l[4], l[5], City.in_room(site,at)))
     else:
         model.name = site.id + "_far"
         for mesh in model.find_children("*","MeshInstance3D",true,false):
             mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     plaza.add_child(model)
+    if job.kind == "detail" and not site.data.get("displays", []).is_empty():
+        var displays := preload("res://world/shop_displays.gd").new()
+        displays.name = "Displays"
+        model.add_child(displays)
+        displays.setup(site.data.displays, plaza)
     slot[job.kind] = model
     if slot.proxy and slot.detail:
         if slot.near:
@@ -123,7 +131,36 @@ func _drop_detail(slot: Dictionary) -> void:
         lamp.queue_free()
     slot.lights.clear()
 
+## Cut distant objects only if a whole wall separates the lens from the street.
+## The portal test uses the camera, including the chase arm, not the player's feet.
+func _arcade_limit() -> float:
+    var lens: Camera3D = plaza.cam
+    for i in city.grid.at(lens.position):
+        var site: Dictionary = city.sites[i]
+        var room: Dictionary = site.data.get("profile",{}).get("arcade",{})
+        if room.is_empty() or not active.has(i) or not active[i].detail: continue
+        var p: Vector3 = site.inverse * lens.position
+        if p.z > -1.6 or not City.in_room(site,p): continue
+        var centre: Vector3 = site.transform * Vector3(0,room.door_height*.5,0)
+        var axis: Vector3 = site.transform.basis.x
+        for plane in lens.get_frustum():
+            var support: float = (absf(plane.normal.dot(axis))*room.door_width + absf(plane.normal.y)*room.door_height)*.5
+            if plane.distance_to(centre)>support+.35:
+                return Vector3(2.*room.half_width,room.ceiling,room.depth).length()+2.
+    return 0.
+
+func _update_clip() -> void:
+    var limit := _arcade_limit()
+    if limit>0.:
+        if not enclosed: outdoor_far=plaza.cam.far
+        if not is_equal_approx(plaza.cam.far,minf(outdoor_far,limit)):
+            plaza.cam.far=minf(outdoor_far,limit)
+    elif enclosed:
+        plaza.cam.far=outdoor_far
+    enclosed=limit>0.
+
 func _process(_delta: float) -> void:
+    _update_clip()
     if eye.distance_squared_to(Grid.planar(plaza.cam.position)) > 36.0:
         _update_visuals()
     var tour := plaza.get_node_or_null("Tour")

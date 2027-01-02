@@ -298,6 +298,27 @@ def highrise(x,z,w,d,floors,style):
             box(w*.15,h+4,0,w*.36,4,d*.43,STEEL)
             box(w*.15,h+6,0,.6,11,.6,STEEL)
             return
+        if style==0:
+            # Older apartments with projecting balcony stacks, railings and AC boxes.
+            box(0,h*.5,0,w,h,d,'aa8974','Far')
+            for side in (-1,1):
+                with place(0,0,side*d/2,180 if side<0 else 0):
+                    for j in range(floors):
+                        y=j*3
+                        for s in (-1,1):
+                            u=s*w*.258
+                            box(u,y+1.51,.09,w*.317,2.29,.26,'526474','Windows')
+                            box(u,y+.1,.591,w*.34,.199,1.262,'e9d6bf')
+                            box(u,y+.581,1.14,w*.34,.797,.16,'c5977d')
+                            box(u,y+1.04,1.15,w*.348,.117,.228,'513e38')
+                            box(u,y+1.789,.297,.103,1.17,.19,'d0c2a8')
+                            if j%3==1:box(u+.31,y+1.18,1.291,1.69,.341,.24,'65875e')
+                        box(0,y+1.7,.27,1.19,.74,.615,'cec5b2')
+                        box(0,y+1.68,.602,.869,.423,.111,'645f5a')
+                    box(w*.45,h*.495,.166,.164,h*.986,.19,'786252')
+            box(0,h+.27,0,w+.88,.55,d+.68,'755a4f')
+            for j in (-1,1):box(j*w*.275,h+1.31,0,w*.28,1.67,d*.58,'9f8373')
+            return
         box(0,(h-.25)*.5,0,w,h-.25,d,dark,'Windows')
         for j in range(floors):
             if style==1 and j%5: continue
@@ -317,6 +338,15 @@ def highrise(x,z,w,d,floors,style):
         box(0,h,0,w+.94,1.11,d+.84,pale)
         box(0,h+1.95,0,w*.87,3.4,d*.78,'6f8799')
         box(-w*.17,h+3.2,0,w*.30,3.8,d*.57,pale)
+        if style==2:
+            for j in range(-2,3):
+                box(j*w*.137,h+4.36,0,w*.113,1.42,d*.58,'7b8c91')
+                for i in (-1,0,1):box(j*w*.137,h+4.35+i*.33,d*.297,w*.089,.138,.265,'384652')
+        elif style==3:
+            with place(-w*.5-.67,h*.62,0,-90):
+                box(0,0,0,3.54,14.3,.741,'473942')
+                for n,ch in enumerate('石门酒店'):
+                    lettering(ch,0,4.76-n*3.16,.42,2.41,2.44,'ffda8e','Light',px=19)
         if style%2:
             for edge in [-1,1]:
                 box(edge*(w/2-.4),h+2,0,.84,4,d+.51,pale)
@@ -346,8 +376,13 @@ def background():
                 z=south+horizon.uniform(-4,4)
                 w=horizon.randrange(17,31)
                 d=horizon.randrange(15,25)
-                box(x,h/2,z,w,h,d,horizon.choice(['697e8c','8a989d','728796']),'Far')
-                box(x,h+.97,z,w*.76,2.1,d*.7,'9ca9a9','Far')
+                kind=(south+east)%5
+                office=kind<2
+                box(x,h/2,z,w,h,d,horizon.choice(['697e8c','8a989d','728796']) if office else horizon.choice(['a28e7f','b9a895','9e9288']),'Stripe' if office else 'Far')
+                box(x,h+.97,z,w*.76,2.1,d*.7,'9ca9a9')
+                if kind==0:box(x-1,h+3.6,z,w*.43,3.34,d*.57,'62778a')
+                if kind==3:
+                    for edge in (-1,1):box(x-w/2,h*.5,z+edge*d*.27,1.6,h,d*.21,'ceb498')
         for x in range(-122,223,27):
             h=horizon.randrange(7,19)*3.3
             box(x,h/2,423,22,h,23,'718695','Far')

@@ -2,6 +2,7 @@
 from math import atan2, degrees, hypot, sin
 
 from court import window
+import shopfronts
 from mesh import IVORY, LATIN, box, lettering, place
 
 METAL='a2aeb2'
@@ -153,19 +154,20 @@ def east_shops(w,h):
     for j,label in enumerate(signs):
         x=left+17.1+j*8.35
         with place(x,0,1.61):
-            box(0,3.96,.06,8.32,7.92,.67,'d9c8ac','Bronze')
-            glass_bay(0,7.46,.04,7.64,.59)
-            box(0,2.05,.92,2.56,4.1,.18,'806b52','Shop')
-            box(0,1.82,1.07,.083,3.64,.13,'dbd8c9')
+            box(0,5.86,.06,8.32,4.12,.67,'d9c8ac','Bronze')
+            glass_bay(0,7.46,3.84,7.64,.59)
+            with place(0,0,1.11):
+                shopfronts.window_pair(8.29,label,j)
+            for sign in (-1,1):
+                box(sign*4.015,1.915,.12,.316,3.83,2.34,'c1ae94')
+                box(sign*4.015,1.896,1.32,.111,3.777,.115,'a27a54')
             box(0,4.36,1.12,7.7,1.13,.36,['344144','795038','526951','304563'][j%4])
             box(0,4.99,1.36,7.89,.14,1.48,'6a6261')
             lettering(label,0,4.38,1.36,len(label)*.82,.74,IVORY,'Light',px=18,depth=.15)
-            with place(0,0,.97):
-                for k in (-1,1):
-                    window(2.51*k,.07,2.03,label,j)
-                    box(k*.16,1.6,.19,.045,.74,.076,GOLD,'Rim')
-                    box(k*3.76,1.93,.1,.26,3.86,.39,'b7ac97')
-            box(0,3.75,1.52,7.79,.085,1.14,GOLD,'Rim')
+            box(0,3.822,1.16,7.79,.082,.55,GOLD,'Rim')
+            if j%2==0:
+                for n in range(13):
+                    box((n-6)*.584,3.768,1.977,.58,.129,1.08,IVORY if n%2 else ['884038','306249','33414e','845d32'][j//2])
     lobby(left+6.62,12.2,'万象城  D',1.66)
     lobby(last-12,14.3,'北 门',1.53)
 

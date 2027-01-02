@@ -26,4 +26,7 @@
 - `walk_routes` 的各条折线使用世界平面坐标，和 `walk_link` 共用完全相同的顶点才能接通。交叉的线段不会自动生成捷径。新增路线后运行 `checks/walk_district.gd`。
 - `overview.after` 指定插入全景机位的地标 ID。`tour_key` 为 `0` 的机位组成独立轮播，每个机位须有稳定 `id` 和中文 `name`。截图使用地标 ID 和机位 ID 连接的文件名。
 - 湾里庙采用局部 X 向东、Z 向南。主入口、天幕范围、戏楼、水幕和商业亭站点记录在地标配置中。`layout` 指向由 `tools/wanlimiao.py` 生成的清单，保存局部 `boxes`、`paths` 和地图用的 `plots`。每个地块按中心 X、中心 Z、宽、深、高排列。此清单与两个 GLB 一起重建。
+- 可选的 `customers` 为顾客路线。每行的 `from` 和 `counter` 是地标局部三维坐标，`style` 取已注册的行人造型。`pause` 是柜台前的停留秒数，`offset` 是初始时间偏移。
+- `street.open_shops` 指定从西门起开放的商亭数，当前对应三套独立设计。清单里的 `displays` 每项按共享模型名、局部 X、Y、Z、绕 Y 轴角度排列。`rooms` 每项为中心 X、中心 Z、宽、深、顶高，地面取 Y=0。商亭和天幕都能遮雨。
+- 可选的 `profile.arcade` 以局部原点为入口中心，包含 `half_width`、`depth`、`ceiling`、`door_width` 和 `door_height`。仅适用于正面一道通向室外的敞开入口。屋内灯光白天保留基础照度，雨丝按屋顶范围裁剪。
 - 万象城的 `frontage` 指向 `tools/mixc.py` 同步生成的首层玻璃、门厅与车库碰撞。每项在六位盒体数据后增加局部 Y 轴角度。外围建筑在可步行范围内的主体碰撞由 `tools/district.py` 写入 `assets/district.json` 的 `blockers`。

@@ -1,6 +1,7 @@
 """One self-contained junction plus streamed city blocks and reusable props."""
 from mesh import *
 import street, life, layout, people, carry, vehicles
+import streetside
 from random import Random
 
 def sprout(style):
@@ -10,21 +11,25 @@ def sprout(style):
     palette=[['214c3c','2f693f','468948','72ad4d','96bd51'],
              ['334d2d','496e28','709631','96b437','b6ce57'],
              ['214d49','296249','367c4d','55934b','79af42']][style]
+    # Plane trees, narrow poplars and spreading locusts have matched proxy silhouettes.
+    profiles=((1.36,2.14,2.42,1.75,1.02),(1.19,1.59,1.64,1.48,1.24,.95,.61),
+              (.98,1.79,2.49,2.54,1.65))
+    radii=profiles[style]
     with place(name='Canopy%d'%style):
         cells={}
-        for level in range(5):
-            radius=[1.46,2.04,2.32,1.85,1.15][level]
+        for level,radius in enumerate(radii):
             for i in range(-3,4):
                 for j in range(-3,4):
-                    shift=.3 if level>2 else 0
-                    if math.hypot(i*.74-shift,j*.74+style*.09)>radius+r.uniform(-.38,.24): continue
+                    shift=(.25,.12,.58)[style] if level>2 else 0
+                    if math.hypot(i*.74-shift,j*.74+style*.09)>radius+r.uniform(-.39,.26): continue
+                    if style==2 and i<0 and j>0 and level>=3 and (i+j)%3==0: continue
                     cells[i,j,level]=palette[max(0,min(4,level+r.choice([-1,0,0,0,1])))]
         for (i,j,level),c in cells.items():
             box(.74*i,3.55+.74*level,j*.74,.74,.74,.74,c,'Leaf')
         # Keep a coarse crown for trees outside the walking block.
         with place(name='Distant%d'%style):
-            for i,w in enumerate((3.1,4.17,2.95,1.56)):
-                box(.0 if i<2 else .27,3.75+.95*i,0,w,.95,w*.91,palette[i+1],'Leaf')
+            for i,w in enumerate(((3.1,4.26,3.19,1.79),(2.3,3.07,2.93,2.57,1.55),(2.38,3.55,4.8,3.33))[style]):
+                box(.0 if i<2 else .27,3.75+.95*i,0,w,.95,w*.91,palette[min(4,i+1)],'Leaf')
 
 def save_blocks():
     # Low silhouettes stay available even while the next detail block is loading.
@@ -135,6 +140,7 @@ def bake_kits():
         sprout(i)
         kits.update(groups)
         groups.clear()
+    streetside.kits()
     people.build("Player")
     carry.build()
     for style in layout.traffic["pedestrian_styles"]:

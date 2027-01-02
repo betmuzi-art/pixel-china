@@ -1,0 +1,42 @@
+像素中国 · 石家庄 / 商亭和万象城一层
+Apple M4 · Godot 4.8 · Metal Forward+ · 前台实时运行 · 不使用固定时步
+各机位预热 45 帧，接着记录 120 个渲染帧。每个机位为一次样本，帧率上限 60。
+day 是日景，dusk 是傍晚，rain 是雨夜。p95 是帧耗时的第 95 百分位。
+
+湾里庙七个机位
+godot --path . --resolution 1600x900 --script res://checks/performance.gd -- --promenade
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M4 (Apple9)
+
+Window (1600, 900)  3D scale 1.0  MSAA 4x
+dusk wanlimiao_gate  60.0 FPS, p95 17.56 ms, 1305234.0 primitives
+dusk wanlimiao_market  60.0 FPS, p95 17.38 ms, 1422818.0 primitives
+dusk wanlimiao_sky  60.0 FPS, p95 17.47 ms, 721274.0 primitives
+dusk wanlimiao_stage  59.5 FPS, p95 17.22 ms, 583946.0 primitives
+dusk wanlimiao_water  59.5 FPS, p95 17.44 ms, 507708.0 primitives
+dusk wanlimiao_east  60.0 FPS, p95 17.32 ms, 512762.0 primitives
+dusk wanlimiao_overlook  59.5 FPS, p95 17.35 ms, 1287718.0 primitives
+rain wanlimiao_gate  60.0 FPS, p95 17.27 ms, 1443106.0 primitives
+rain wanlimiao_market  59.5 FPS, p95 17.37 ms, 1529260.0 primitives
+rain wanlimiao_sky  60.0 FPS, p95 17.34 ms, 796896.0 primitives
+rain wanlimiao_stage  59.5 FPS, p95 17.39 ms, 693498.0 primitives
+rain wanlimiao_water  58.6 FPS, p95 17.46 ms, 598952.0 primitives
+rain wanlimiao_east  58.1 FPS, p95 17.71 ms, 576178.0 primitives
+rain wanlimiao_overlook  59.0 FPS, p95 17.69 ms, 1485846.0 primitives
+
+商亭、书店与咖啡区
+godot --path . --resolution 2560x1440 --script res://checks/performance.gd -- --shops
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M4 (Apple9)
+
+Window (2560, 1440)  3D scale 1.0  MSAA 2x
+day market  60.0 FPS, p95 17.34 ms, 1359268.0 primitives
+day oven  59.5 FPS, p95 17.62 ms, 1145992.0 primitives
+day arcade  60.0 FPS, p95 17.02 ms, 1255172.0 primitives
+day bookshop  59.5 FPS, p95 17.64 ms, 1262510.0 primitives
+day coffee  59.5 FPS, p95 17.77 ms, 1125144.0 primitives
+rain market  59.5 FPS, p95 17.49 ms, 1564532.0 primitives
+rain oven  59.0 FPS, p95 17.57 ms, 1252278.0 primitives
+rain arcade  60.1 FPS, p95 17.09 ms, 1204188.0 primitives
+rain bookshop  60.0 FPS, p95 17.00 ms, 1273962.0 primitives
+rain coffee  59.5 FPS, p95 17.23 ms, 1020370.0 primitives

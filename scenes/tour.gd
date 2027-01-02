@@ -197,7 +197,7 @@ func _unhandled_input(event: InputEvent) -> void:
             elif walking: bookmark(view_index,exterior_index)
             else: bookmark(0)
         elif key==KEY_SPACE and walking and body.is_on_floor():
-            motor.jump(plaza.weather.wetness)
+            motor.jump(_foot_wetness())
         elif key in [KEY_W,KEY_A,KEY_S,KEY_D] and not walking:
             enter_street()
     if event is InputEventMouseButton:
@@ -215,10 +215,14 @@ func _unhandled_input(event: InputEvent) -> void:
         elif not walking and dragging:
             _rotate(event.relative*sensitivity)
 
+func _foot_wetness() -> float:
+    if plaza.weather.wetness>0. and plaza.city.sheltered(body.position):return 0.
+    return plaza.weather.wetness
+
 func _physics_process(delta:float) -> void:
     if walking:
         plaza.landmarks.update_physics(body.position)
-        motor.tick(delta,plaza.weather.wetness)
+        motor.tick(delta,_foot_wetness())
         var index:int=plaza.city.arrival(body.position)
         if index>=0 and last_site!=index:
             var site:Dictionary=plaza.city.sites[index]

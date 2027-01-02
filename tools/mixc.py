@@ -1,6 +1,7 @@
 """A stepped champagne-metal podium, a lantern entrance and four towers."""
 from mesh import *
 import court
+import arcade
 import mixc_facades as facades
 from mixc_towers import towers, skylights
 from random import Random
@@ -38,19 +39,34 @@ def ribbon(u):
 
 def podium(profile):
     h=profile['height']
+    hall=profile['arcade']
     for index in range(profile['start'],profile['end']):
         x=index+.5
         d=setback(x,profile)
         back=rear(x,profile)
         with place(x,0,-d,0,'MixFacade'):
             # Each horizontal course has its own height range across the bend.
-            span(-.5,0,d-back,.5,h-.2,-1.10,SLATE)
+            if abs(x)<hall['half_width']:
+                # The floor slab still belongs to the original ground footprint.
+                edge=d-hall['depth']
+                span(-.5,0,d-back,.5,h-.2,edge,SLATE)
+                span(-.5,hall['ceiling'],edge,.5,h-.2,-1.10,SLATE)
+                span(-.5,0,edge,.5,.026,-1.10,SLATE)
+            else:
+                span(-.5,0,d-back,.5,h-.2,-1.10,SLATE)
             span(-.5,h-.2,d-back,.5,h,-1.10,'928b84')
             if x<-74 or x>108:
                 box(0,14,-.54,1,28,1.18,'425f73','Glass')
                 continue
             stone=['e6d1aa','e5cfaa','e0c9a6','e3cfa9'][(index//8)%4]
             glazing=['405768','516877','344c57','486672','324852'][(index//8)%5]
+            if abs(x)<hall['door_width']*.5:
+                span(-.5,0,-1.21,.5,.029,.47,SLATE)
+                span(-.5,hall['door_height']+.052,-1.21,.5,7.,.07,glazing,'Glass')
+                box(0,26.32,-.49,1,3.15,1.55,'b2a490','Bronze')
+                box(0,27.97,-.43,1,.34,1.91,'eee0ce')
+                box(0,27.66,.36,1,.14,.27,'eecb8c','Rim')
+                continue
             box(0,3.5,-.57,1,7.,1.28,glazing,'Glass')
             if index%2==0:
                 box(-.38,3.4,.16,.16,6.8,.22,'34343a')
@@ -96,7 +112,9 @@ def podium(profile):
                     box(.19,1.35,.29,.25,.35,.15,'cda979')
                 if index%8==0: box(0,3.1,.44,.32,6.2,.59,'514742')
     with place(name='MixEntrance'):
-        box(0,12.4,-.31,12,24.8,1.11,'3a6687','Tower')
+        span(-6,hall['door_height'],-.865,6,24.8,.245,'3a6687','Tower')
+        span(-3.03,hall['door_height']-.024,-1.32,3.03,hall['door_height']+.074,1.16,EDGE)
+        box(0,hall['door_height']-.038,.538,5.83,.039,.128,CHAMPAGNE,'Rim')
         for j in range(13):
             x=j-6
             box(x,14.7,.45,.18,19.8,.42,'a9b9b5')
@@ -112,12 +130,14 @@ def podium(profile):
         for k in range(5):
             box(0,7.4+k*3.58,.70,11.94,.056,.19,'b2ccdc','Rim')
         for j in range(6):
+            if j not in (0,5):continue
             x=(j-2.5)*1.52
             box(x,2.1,.56,1.44,4.2,.52,'af9671','Shop')
             box(x,3.42,.88,1.4,.12,.17,CHAMPAGNE,'Light')
             box(x+.47,1.85,.93,.07,.91,.13,'f8ce81')
             box(x-.717,2.1,.90,.095,4.18,.12,COPPER)
         for k in range(7):
+            if k in (2,3,4):continue
             box((k-3)*1.52,2.14,1.005,.104,4.28,.42,'624d40')
             box((k-3)*1.52,2.14,1.226,.045,4.28,.035,'d9bd8c')
         for k in range(5):
@@ -263,8 +283,11 @@ def frontage_colliders():
     for (part,role),rows in groups.items():
         if part not in ('MixEast','MixSouth','MixCorner','MixGallery'):continue
         for x,y,z,w,h,d,c,s,*_ in rows:
-            if y-h/2>.35 or d<.10:continue
-            pane=role in ('Glass','Shop','Bronze') and w>1 and h>1.52
+            if y-h/2>.35 or (d<.10 and role!='Balustrade'):continue
+            pane=role in ('Glass','Shop','Bronze','Balustrade') and w>1 and h>1.52
+            if role=='Balustrade' and part=='MixEast':
+                stops.append([round(v,4) for v in (x-s*.46,1.8,z-c*.46,w+.48,3.6,1.28,math.degrees(math.atan2(s,c)))])
+                continue
             garage=role=='Solid' and h>3 and w>10
             post=role=='Solid' and abs(w-.32)<.001 and abs(h-.96)<.001
             if not (pane or garage or post):continue
@@ -287,7 +310,8 @@ def build():
     towers(data)
     plaza_details(profile)
     court.build(data['court'])
-    (ASSETS/'mixc_frontage.json').write_text(json.dumps(frontage_colliders(),separators=(',',':'))+'\n')
+    fixtures=arcade.build(profile['arcade'])
+    (ASSETS/'mixc_frontage.json').write_text(json.dumps(frontage_colliders()+fixtures,separators=(',',':'))+'\n')
     save('mixc.glb')
 
 if __name__=='__main__': build()

@@ -48,6 +48,7 @@ static func tower_transform(t:Dictionary,base:float) -> Transform3D:
 func _init(source:Dictionary=CITY.data, network:Dictionary=TRAFFIC.data) -> void:
     config=source
     transport=network.duplicate(true)
+    transport.customers=[]
     for zone in config.get("walk_areas",[config.walk_bounds]):
         walk_areas.append(Rect2(zone[0],zone[1],zone[2]-zone[0],zone[3]-zone[1]))
     var overview:Dictionary=config.get("overview",{})
@@ -97,6 +98,8 @@ func add_site(params:Dictionary) -> bool:
         var layout:=load(params.layout) as JSON
         if layout==null or not layout.data is Dictionary or not layout.data.has_all(["boxes","paths","plots"]):return false
         params=params.duplicate(true)
+        params.displays=layout.data.get("displays",[])
+        params.rooms=layout.data.get("rooms",[])
         for field in ["boxes","paths","plots"]:
             params[field]=layout.data[field]
     var tr:=Transform3D(Basis(Vector3.UP,deg_to_rad(params.get("yaw",0))),point(params.origin))
@@ -116,6 +119,9 @@ func add_site(params:Dictionary) -> bool:
             "limit":float(shot.get("limit",PI)),"orbit":float(shot.get("orbit",0.))})
         if shot.has("walk_start"):
             exteriors[-1].start={"spawn":tr*point(shot.walk_start),"look":tr*point(shot.walk_look)}
+    for visit in params.get("customers",[]):
+        transport.customers.append({"start":tr*point(visit.from),"counter":tr*point(visit.counter),
+            "style":visit.style,"pause":visit.pause,"offset":visit.offset})
     for path in params.get("paths",[]):
         var a:=tr*Vector3(path[0],path[5],path[1])
         var b:=tr*Vector3(path[2],path[5],path[3])
@@ -147,10 +153,27 @@ func index_site(index:int) -> void:
     if data.has("lod_model") and not site.has_proxy:
         push_warning("Missing distant model for "+site.id)
     site.inverse=tr.affine_inverse()
+    site.rooms=[]
+    for row in data.get("rooms",[]):
+        var size:=Vector3(row[2],row[4],row[3])
+        site.rooms.append(AABB(Vector3(row[0],size.y*.5,row[1])-size*.5,size))
+    if data.get("profile",{}).has("arcade"):
+        var a:Dictionary=data.profile.arcade
+        site.rooms.append(AABB(Vector3(-a.half_width,0,-a.depth),Vector3(2*a.half_width,a.ceiling,a.depth)))
     site.tower_inverses=[]
     for tower in data.get("towers",[]):
         site.tower_inverses.append(tower_transform(tower,data.profile.height).affine_inverse())
     grid.insert(site.bounds,index)
+
+static func in_room(site:Dictionary,local:Vector3) -> bool:
+    for room:AABB in site.rooms:
+        if room.has_point(local):return true
+    return false
+
+func sheltered(p:Vector3) -> bool:
+    for i in grid.at(p):
+        if in_room(sites[i],sites[i].inverse*p):return true
+    return false
 
 func arrival(p:Vector3) -> int:
     for i in grid.at(p):
@@ -192,7 +215,10 @@ func inside_facade(pos:Vector3) -> bool:
             var q:Dictionary=site.data.profile
             if p.y<q.height+3 and p.x>q.start-2 and p.x<q.end+2:
                 var depths:=profile_depths(q,p.x)
-                if -p.z>depths.x-2 and -p.z<depths.y+2:return true
+                if -p.z>depths.x-2 and -p.z<depths.y+2:
+                    var hall:Dictionary=q.get("arcade",{})
+                    var door:bool=not hall.is_empty() and p.z>=-1.6 and absf(p.x)<hall.door_width*.5-.16 and p.y<hall.door_height
+                    if not (door or (p.z< -1.6 and in_room(site,p))):return true
             for i in range(site.tower_inverses.size()):
                 var t:Dictionary=site.data.towers[i]
                 var local:Vector3=site.tower_inverses[i]*p

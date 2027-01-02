@@ -17,11 +17,15 @@ func _run() -> void:
     var camera := plaza.get_node("Camera") as Camera3D
     var tour := plaza.get_node("Tour")
     tour.help.hide()
+    root.grab_focus()
     await RenderingServer.frame_post_draw
     print("Window ", root.size, "  3D scale ", root.scaling_3d_scale, "  MSAA ", 1 << root.msaa_3d, "x")
     plaza.cycle=false
     if "--quality-switch" in OS.get_cmdline_user_args():
         await _quality_switch(plaza, tour)
+        return
+    if "--shops" in OS.get_cmdline_user_args():
+        await _shops(plaza)
         return
     if "--promenade" in OS.get_cmdline_user_args():
         await _promenade(plaza)
@@ -95,6 +99,49 @@ func _quality_switch(plaza: Node3D, tour: Node) -> void:
     quit()
 
 
+## Same camera height as a walker. Measure the visible window, without fixed FPS.
+func _shops(g:Node3D) -> void:
+    var city=g.city
+    var market:Dictionary=city.sites[city.entry_index.wanlimiao]
+    var mall:Dictionary=city.sites[city.entry_index.mixc]
+    var x:float=market.data.street.shops[0]
+    var lenses:=[
+        ["market",city.views[market.first_view+1]],
+        ["oven",[market.transform*Vector3(x-4.5,1.68,1.5),market.transform*Vector3(x,1.88,-4),68]],
+        ["arcade",[mall.transform*Vector3(0,1.68,-3.8),mall.transform*Vector3(-.7,2.2,-12),68]],
+        ["bookshop",[mall.transform*Vector3(0,1.68,-9.76),mall.transform*Vector3(-7,2,-9.76),68]],
+        ["coffee",[mall.transform*Vector3(0,1.68,-9.76),mall.transform*Vector3(8,2,-9.76),68]]]
+    for phase in ["day","rain"]:
+        g._set_hour(phase=="rain")
+        g.weather.wet(phase=="rain",true)
+        for lens in lenses:
+            g.set_lens(lens[1])
+            if not await preload("res://checks/scene_ready.gd").wait_for_loads(g):
+                push_error("Scene not ready before sampling "+lens[0])
+                quit(1)
+                return
+            if not await _time_view(phase,lens[0]):
+                quit(1)
+                return
+    quit()
+
+func _time_view(phase:String,label:String) -> bool:
+    for k in range(WARMUP):await RenderingServer.frame_post_draw
+    var values:=[]
+    var t:=Time.get_ticks_usec()
+    var prev:=t
+    for k in range(120):
+        await RenderingServer.frame_post_draw
+        var now:=Time.get_ticks_usec()
+        if not root.has_focus():
+            push_error("Foreground window required for "+label+" timing")
+            return false
+        values.append((now-prev)*.001)
+        prev=now
+    values.sort()
+    print(phase," ",label, "  %.1f FPS, p95 %.2f ms, %s primitives"%[120.e6/(prev-t),values[114],Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
+    return true
+
 ## Same on-screen timing as the core benchmark, sampling the seven extra views.
 func _promenade(g:Node3D) -> void:
     for phase in ["dusk","rain"]:
@@ -102,19 +149,7 @@ func _promenade(g:Node3D) -> void:
         g.weather.wet(phase=="rain",true)
         for i in g.city.tour_views:
             g._view(i)
-            for k in range(45):await RenderingServer.frame_post_draw
-            var values:=[]
-            var t:=Time.get_ticks_usec()
-            var prev:=t
-            for k in range(120):
-                await RenderingServer.frame_post_draw
-                var now:=Time.get_ticks_usec()
-                if not root.has_focus():
-                    push_error("Foreground window required for promenade timing")
-                    quit(1)
-                    return
-                values.append((now-prev)*.001)
-                prev=now
-            values.sort()
-            print(phase," ",g.city.metadata[i].id, "  %.1f FPS, p95 %.2f ms, %s primitives"%[120.e6/(prev-t),values[114],Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
+            if not await _time_view(phase,g.city.metadata[i].id):
+                quit(1)
+                return
     quit()
