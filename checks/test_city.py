@@ -240,6 +240,36 @@ class CityChecks(unittest.TestCase):
                     x,z=[u+(v-u)*k/steps for u,v in zip(a,b)]
                     self.assertTrue(any(l<=x<=r and t<=z<=bottom for l,t,r,bottom in self.city['walk_areas']))
 
+    def test_vehicle_meshes(self):
+        model=Model(ROOT/'assets/street_life.glb')
+        specs=self.transport['vehicle_models']
+        self.assertEqual(set(specs),{'Sedan','Taxi','Van','Bus'})
+        wheel=model.vertices('Wheel__Kit')
+        self.assertAlmostEqual(max(math.hypot(y,z) for x,y,z in wheel),1.,places=5)
+        for kind,spec in specs.items():
+            with self.subTest(vehicle=kind):
+                r=spec['wheel_radius']
+                self.assertEqual(len(spec['axles']),2)
+                self.assertTrue(spec['axles'][0]<0<spec['axles'][1])
+                self.assertLess(max(map(abs,spec['axles']))+r,spec['length']/2)
+                self.assertLess(spec['track']/2+r*max(x for x,y,z in wheel),spec['width']/2)
+                glass=model.vertices(kind+'Glass__VehicleGlass')
+                self.assertEqual(len(glass),16)
+                near=kind+'__Kit'
+                far=kind+'Far__Kit'
+                self.assertLess(len(model.vertices(far)),.5*len(model.vertices(near)))
+                self.assertAlmostEqual(min(y for x,y,z in model.vertices(far)),-.15,places=4)
+                for name in (near,far):
+                    points=model.vertices(name)
+                    self.assertTrue(all(math.isfinite(v) for p in points for v in p))
+                    self.assertLessEqual(max(abs(z) for x,y,z in points),spec['length']/2+.001)
+                    tags=model.vertices(name,'TEXCOORD_0')
+                    lights=[z for (x,y,z),(part,_) in zip(points,tags) if part==4]
+                    self.assertTrue(lights and max(lights)<0, 'Brake light must face the rear')
+                    self.assertEqual(any(part==1 for part,_ in tags),kind in ('Sedan','Van'))
+                    if name==near:
+                        self.assertTrue({3,4,7,9,10}<={part for part,_ in tags})
+
     def test_people_meshes(self):
         model=Model(ROOT/'assets/street_life.glb')
         styles=self.transport['pedestrian_styles']

@@ -1,6 +1,8 @@
 extends Node3D
 ## Batches and nearby collision proxies. Simulation is independent of the camera.
 const DETAIL_RANGE := 36.0
+const VEHICLE_DETAIL_RANGE := 48.0
+const ROAD_Y := -.15
 const PERSON_RANGE := 8.0
 const PERSON_LAYER := 4
 const TrafficModel=preload("res://systems/traffic_model.gd")
@@ -10,6 +12,7 @@ var observer: Callable
 var camera: Camera3D
 var paints := {}
 var counters := {}
+var vehicles:Dictionary
 var avatar: MultiMesh
 var contact := MultiMesh.new()
 var beams := ShaderMaterial.new()
@@ -39,9 +42,14 @@ func setup(instances,lens:Camera3D,materials,config:Dictionary) -> void:
     camera=lens
     model=TrafficModel.new(config)
     for kind in ["SignalEW","SignalNS","WalkEW","WalkNS"]: paints[kind]=materials.get_paint(kind)
-    for id in ["Sedan","Van","Taxi","Bus"]:
-        district.batch(id,model.car_count)
-        counters[id]=0
+    vehicles=config.vehicle_models
+    for kind in vehicles:
+        for id in [kind,kind+"Far",kind+"Glass"]:
+            district.batch(id,model.car_count,"VehicleGlass" if id.ends_with("Glass") else "Kit")
+            counters[id]=0
+        district.get_node(kind+"Glass").cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    district.batch("Wheel",model.car_count*4)
+    counters.Wheel=0
     # A walker occupies one slot in either batch. Allocate by actual population.
     var counts:={}
     for person in model.walkers: counts[person.id]=counts.get(person.id,0)+1
@@ -96,6 +104,24 @@ func _draw(id:String, tr:Transform3D, custom:Color) -> void:
     mm.set_instance_custom_data(slot,custom)
     counters[id]=slot+1
 
+func _draw_vehicle(id:String,tr:Transform3D,coat:Color,distance_along:float,detail:bool) -> void:
+    if not detail:
+        _draw(id+"Far",tr,coat)
+        return
+    _draw(id,tr,coat)
+    _draw(id+"Glass",tr,coat)
+    # The unit wheel faces +X. Roll about the local axle on both sides.
+    # Signed travel keeps the wheel still when the car stops.
+    var spec:Dictionary=vehicles[id]
+    var radius:float=spec.wheel_radius
+    var roll:=Basis(Vector3.RIGHT,distance_along/radius).scaled(Vector3.ONE*radius)
+    var other:=roll*Basis(Vector3.UP,PI)
+    for axle in spec.axles:
+        var center:=Vector3(spec.track*.5,ROAD_Y+radius,axle)
+        _draw("Wheel",tr*Transform3D(roll,center),Color.WHITE)
+        center.x=-center.x
+        _draw("Wheel",tr*Transform3D(other,center),Color.WHITE)
+
 func _render_lane(lane,player:Vector3,nearby:Dictionary) -> void:
     var bearing:float=lane.bearing
     var ahead:Vector3=lane.ahead
@@ -103,12 +129,15 @@ func _render_lane(lane,player:Vector3,nearby:Dictionary) -> void:
         var pos:=model.location(lane,car.q) as Vector3
         if player.distance_squared_to(pos)<400.:
             nearby[car.uid]=[car,Transform3D(Basis(Vector3.UP,bearing),pos)]
-        if pos.distance_squared_to(camera.position)>206.*206.: continue
+        var distance_sq:=pos.distance_squared_to(camera.position)
+        if distance_sq>206.*206.: continue
         var tr:=Transform3D(Basis(Vector3.UP,bearing),pos)
         var coat:Color=car.coat
-        coat.a=1. if car.brake else 0.
-        _draw(car.id,tr,coat)
-        if pos.distance_squared_to(camera.position)<137.*137.:
+        # The low bit is the brake light. The remaining bits identify the
+        # vehicle on both licence plates, independent of batch order.
+        coat.a=float(2*car.uid+int(car.brake))
+        _draw_vehicle(car.id,tr,coat,car.q,distance_sq<VEHICLE_DETAIL_RANGE*VEHICLE_DETAIL_RANGE)
+        if distance_sq<137.*137.:
             var bus_patch:bool=car.id=="Bus"
             var width:=5.7 if bus_patch else 4.8
             var length:=23. if bus_patch else 13.5
@@ -131,11 +160,11 @@ func _sync_collisions(nearby:Dictionary) -> void:
             if free_proxies.is_empty(): _grow_pool()
             active_proxies[uid]=free_proxies.pop_back()
         var collider:StaticBody3D=active_proxies[uid]
-        var bus:bool=car.id=="Bus"
-        var size:=Vector3(2.56 if bus else 1.9,3.05 if bus else 1.55,car.half*2)
+        var spec:Dictionary=vehicles[car.id]
+        var size:=Vector3(spec.width,spec.height,car.half*2)
         var shape:BoxShape3D=collider.get_child(0).shape
         if shape.size!=size: shape.size=size
-        collider.transform=tr.translated(Vector3.UP*(size.y*.5-.1))
+        collider.transform=tr.translated(Vector3.UP*(size.y*.5+ROAD_Y))
         collider.collision_layer=2
     vehicle_near=active_proxies.size()
 

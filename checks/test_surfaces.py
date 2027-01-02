@@ -5,6 +5,7 @@ import sys
 import unittest
 from collections import defaultdict
 from pathlib import Path
+import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import street
@@ -13,6 +14,7 @@ import mixc
 import district
 import people
 import carry
+import vehicles
 import wanlimiao
 from mesh import ROOT, groups
 
@@ -49,6 +51,38 @@ class SurfaceTests(unittest.TestCase):
                         break
                     if paint != other and min(hi, top) > max(lo, bottom) + 0.00001:
                         self.fail(f"Overlapping {part} faces on plane {key}: {paint} and {other}")
+
+    def test_vehicle_panels(self):
+        # Sloping panes and wheel spokes need a polygon test. Project coplanar
+        # quads onto their dominant plane, then check for a separating edge.
+        models=json.loads((ROOT/'data/transport.json').read_text())['vehicle_models']
+        meshes=vehicles.build(models)
+        for (name,role),rows in meshes.items():
+            if role!='Kit': continue
+            with self.subTest(mesh=name):
+                pts,colour,tags=zip(*(rows+meshes.get((name+'Glass','VehicleGlass'),[])))
+                p=np.asarray(pts)
+                n=np.cross(p[:,1]-p[:,0],p[:,2]-p[:,0])
+                self.assertTrue((np.linalg.norm(n,axis=1)>1e-9).all())
+                n/=np.linalg.norm(n,axis=1,keepdims=True)
+                planes=defaultdict(list)
+                for i,key in enumerate(np.round(np.c_[n,(n*p[:,0]).sum(axis=1)],5)):
+                    planes[tuple(key)].append(i)
+                for plane,ids in planes.items():
+                    if len(ids)<2: continue
+                    q=np.delete(p[ids],np.abs(plane[:3]).argmax(),axis=2)
+                    lo,hi=q.min(axis=1),q.max(axis=1)
+                    span=np.minimum(hi[None,:],hi[:,None])-np.maximum(lo[None,:],lo[:,None])
+                    for i,j in zip(*np.nonzero(np.tril((span>1e-5).all(axis=2),-1))):
+                        a,b=ids[i],ids[j]
+                        if (colour[a],tags[a])==(colour[b],tags[b]): continue
+                        pair=q[[i,j]]
+                        edges=(np.roll(pair,-1,axis=1)-pair).reshape(-1,2)
+                        axes=edges[:,::-1]*[-1,1]
+                        axes/=np.linalg.norm(axes,axis=1,keepdims=True)
+                        proj=pair@axes.T
+                        overlap=proj.max(axis=1).min(axis=0)-proj.min(axis=1).max(axis=0)
+                        self.assertLessEqual(overlap.min(),1e-5,f'{name} panels {a}, {b} overlap on {plane}')
 
     def test_people(self):
         for style in people.PALETTE:

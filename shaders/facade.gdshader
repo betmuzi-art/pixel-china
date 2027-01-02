@@ -18,8 +18,19 @@ float hash(vec2 p) {
 }
 void vertex(){
     part = floor(UV.x+.5);
-    braking = INSTANCE_CUSTOM.a;
-    if(kind==18 && part==1.) COLOR.rgb=INSTANCE_CUSTOM.rgb;
+    braking = 0.;
+    if(kind==18){
+        int code=int(round(INSTANCE_CUSTOM.a));
+        braking=float(code & 1);
+        if(part==1.) COLOR.rgb=INSTANCE_CUSTOM.rgb;
+        if(part==7.) COLOR.rgb*=.78+.09*float((code/2)%5);
+        if(part==9. || part==10.){
+            int number=code/2;
+            int digit=(part==9. ? number/10 : number)%10;
+            // All four corners of an unused LED segment collapse together.
+            if((int(round(UV.y)) & (1<<digit))==0) VERTEX=vec3(0.);
+        }
+    }
     if(kind==12){
         vec3 root=MODEL_MATRIX[3].xyz;
         float bend=smoothstep(2.9,7.4,VERTEX.y);
@@ -166,8 +177,15 @@ void fragment(){
             EMISSION=vec3(.009,.025,.031)+night*vec3(.03,.03,.038);
         }else if(part==3. || part==4.){
             EMISSION=c*(.23+night*2.65+(part==4.?braking*1.5:0.));
-        }else if(part==1.){
-            ROUGHNESS=.46;
+        }else if(part==1. || part==8.){
+            ROUGHNESS=.35;
+            SPECULAR=.49;
+            METALLIC=.12;
+        }else if(part==6.){
+            ROUGHNESS=.31;
+            METALLIC=.55;
+        }else if(part==7.){
+            EMISSION=c*(.16+.38*night);
         }
     }
     ALBEDO=c;

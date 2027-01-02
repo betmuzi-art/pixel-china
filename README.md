@@ -61,7 +61,7 @@
 
 - 三个主地标读取相同格式的模型、机位、入口、碰撞和灯光配置，近处显示完整模型，远处切为简化轮廓。12 个外围楼群区块按距离加载，核心路口常驻。
 - 按 **V** 可以看到戴黄色耳机、背青色山景背包的主角。街上有普通行人、配送员、购物者、通勤族、读者、长者、跑者和游客[八种造型](views/characters.jpg)。
-- 12 条车道共 84 辆车，街区共配置 391 名行人，远处的行人按距离暂停绘制。车辆会等待路口清空，公交车在站台停靠。交通模拟、画面绘制和车身碰撞分开处理。
+- 12 条车道共 84 辆车，有[轿车、出租车、面包车和 1 路公交车](views/vehicles.jpg)。在路边能看到司机、乘客、转动的车轮和冀 A 车牌。车辆会等待路口清空，公交车在站台停靠。减速和停车时刹车灯会变亮。街区共配置 391 名行人，远处的行人按距离暂停绘制。
 - 玩家到访以入口距离判定。切换机位不会自动打卡。存档位于 `pixel-china` 用户目录下的 `user://visits-v1.json`，当前只保存地标首次到访时间。
 - 可步行范围包括原路口、万象城四周及下沉广场、湾里庙主街和通向南门的支路。黎明街、自强路可步行，车流模拟仍限于原十字路口。湾里庙商亭、戏楼、塔楼门厅、底商和车库口为外景。负一层商铺和地铁标识为外观布景。人车按预设路线活动，小地图提供步行指引。驾驶、进入商场和在店内消费等互动尚未实现。方块仅作为美术风格，已取消建造系统。
 
@@ -75,7 +75,7 @@
 
 ## 运行检查
 
-在项目根目录执行。测试使用独立到访记录。最后五项需要图形环境，性能测试时保持游戏在前台。`--quality-switch` 单独测量雨夜首次和再次按 Q 后 40 帧内的最长帧耗时及新增渲染管线特化编译次数。
+在项目根目录执行。测试使用独立到访记录。最后六项需要图形环境，有窗口的交通检查会额外读取车轮变换和灯光数据。性能测试时保持游戏在前台。`--quality-switch` 单独测量雨夜首次和再次按 Q 后 40 帧内的最长帧耗时及新增渲染管线特化编译次数。
 
 ```sh
 godot --headless --path . --import
@@ -94,6 +94,7 @@ godot --headless --path . --script res://checks/mixc.gd
 godot --headless --path . --fixed-fps 60 --script res://checks/daily_life.gd
 godot --headless --path . --fixed-fps 60 --script res://checks/court.gd
 godot --headless --path . --fixed-fps 60 --script res://checks/walk_district.gd
+godot --path . --resolution 1280x720 --script res://checks/traffic.gd
 godot --path . --resolution 1600x900 --script res://checks/walk_district.gd -- --visual
 godot --path . --resolution 2560x1440 --script res://checks/performance.gd -- --promenade
 godot --path . --script res://checks/performance.gd

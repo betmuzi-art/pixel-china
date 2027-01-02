@@ -1,5 +1,5 @@
-"""Small indexed cuboid mesh baker. Coordinates are in metres, +Y up, +Z south.
-All outlines are built from boxes. A local basis lets shop signs face either street.
+"""Indexed box and panel mesh baker. Coordinates are in metres, +Y up, +Z south.
+A local basis lets shop signs face either street.
 """
 import json
 import math
@@ -86,7 +86,7 @@ faces=np.array([
  [[1,-1,-1],[-1,-1,-1],[-1,1,-1],[1,1,-1]]
 ],dtype='f').reshape((1,24,3))
 normals=np.repeat(np.array([[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]],dtype='f'),4,axis=0)
-def save(filename):
+def save(filename, panels=None):
     """Write a self-contained GLB with linear vertex colours, usable outside Godot too."""
     root={'asset':{'version':'2.0','generator':'Stone Gate / plaza kit'},'scene':0,
           'scenes':[{'nodes':[]}],'nodes':[],'meshes':[],'bufferViews':[],'accessors':[],
@@ -100,6 +100,18 @@ def save(filename):
         if bounds: info.update(min=arr.min(axis=0).tolist(),max=arr.max(axis=0).tolist())
         root['accessors'].append(info)
         return len(root['accessors'])-1
+    def emit(part,role,attrs,q):
+        idx=(np.arange(q,dtype='I')[:,None]*4+np.array([0,1,2,0,2,3],'I')).ravel()
+        k=len(root['nodes'])
+        name=part+'__'+role
+        material={'name':name,'pbrMetallicRoughness':{'metallicFactor':0,'roughnessFactor':.8}}
+        if role=='VehicleGlass':
+            material['alphaMode']='BLEND'
+            material['pbrMetallicRoughness']['baseColorFactor']=[1.,1.,1.,.38]
+        root['materials'].append(material)
+        root['nodes'].append({'name':name,'mesh':k})
+        root['scenes'][0]['nodes'].append(k)
+        root['meshes'].append({'name':name,'primitives':[{'attributes':attrs,'indices':accessor(idx,'SCALAR',5125),'material':k}]})
     boxes=0
     quads=0
     for (part,role),items in groups.items():
@@ -120,7 +132,6 @@ def save(filename):
         mask=np.repeat(keep.ravel(),4)
         q=int(keep.sum())
         quads+=q
-        idx=(np.arange(q,dtype='I')[:,None]*4+np.array([0,1,2,0,2,3],'I')).ravel()
         attrs={'POSITION':accessor(p.reshape(-1,3)[mask],'VEC3',bounds=True),
                'NORMAL':accessor(normal.reshape(-1,3)[mask],'VEC3'),
                'COLOR_0':accessor(cols[mask],'VEC3')}
@@ -134,12 +145,22 @@ def save(filename):
         elif A.shape[1]==13:
             tags=np.repeat(A[:,11:13],24,axis=0).astype('f')
             attrs['TEXCOORD_0']=accessor(tags[mask],'VEC2')
-        k=len(root['nodes'])
-        name=part+'__'+role
-        root['materials'].append({'name':name,'pbrMetallicRoughness':{'metallicFactor':0,'roughnessFactor':.8}})
-        root['nodes'].append({'name':name,'mesh':k})
-        root['scenes'][0]['nodes'].append(k)
-        root['meshes'].append({'name':name,'primitives':[{'attributes':attrs,'indices':accessor(idx,'SCALAR',5125),'material':k}]})
+        emit(part,role,attrs,q)
+    # Unshared, flat-shaded quads for raked panels, window openings and wheels.
+    for (part,role),rows in (panels or {}).items():
+        points,colours,tags=zip(*rows)
+        p=np.asarray(points,dtype='f')
+        normal=np.cross(p[:,1]-p[:,0],p[:,2]-p[:,0])
+        length=np.linalg.norm(normal,axis=1,keepdims=True)
+        if np.any(length<1.e-9): raise ValueError(f"Degenerate panel in {part}")
+        srgb=np.asarray(colours,dtype='f')/255.
+        col=np.where(srgb<.04045,srgb/12.92,((srgb+.055)/1.055)**2.4)
+        attrs={'POSITION':accessor(p.reshape(-1,3),'VEC3',bounds=True),
+               'NORMAL':accessor(np.repeat(normal/length,4,axis=0),'VEC3'),
+               'COLOR_0':accessor(np.repeat(col,4,axis=0),'VEC3'),
+               'TEXCOORD_0':accessor(np.repeat(np.asarray(tags,dtype='f'),4,axis=0),'VEC2')}
+        emit(part,role,attrs,len(rows))
+        quads+=len(rows)
     root['buffers']=[{'byteLength':len(binary)}]
     info=json.dumps(root,separators=(',',':')).encode()
     info+=b' '*(-len(info)%4)
@@ -147,5 +168,5 @@ def save(filename):
         f.write(struct.pack('<4sII',b'glTF',2,28+len(info)+len(binary)))
         f.write(struct.pack('<I4s',len(info),b'JSON')+info)
         f.write(struct.pack('<I4s',len(binary),b'BIN\0')+binary)
-    print(filename, boxes,'blocks',len(groups),'meshes',2*quads,'triangles',len(binary)//1024,'KiB')
+    print(filename, boxes,'blocks',len(root['meshes']),'meshes',2*quads,'triangles',len(binary)//1024,'KiB')
     groups.clear()

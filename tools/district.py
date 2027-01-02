@@ -1,6 +1,6 @@
 """One self-contained junction plus streamed city blocks and reusable props."""
 from mesh import *
-import street, life, layout, people, carry
+import street, life, layout, people, carry, vehicles
 from random import Random
 
 def sprout(style):
@@ -25,18 +25,6 @@ def sprout(style):
         with place(name='Distant%d'%style):
             for i,w in enumerate((3.1,4.17,2.95,1.56)):
                 box(.0 if i<2 else .27,3.75+.95*i,0,w,.95,w*.91,palette[i+1],'Leaf')
-
-def batch(name,make,mapper):
-    """Pack several surface types into one mesh, using UV.x as the part tag."""
-    assert not groups
-    make()
-    all_parts=[]
-    for (part,role),boxes in groups.items():
-        for item in boxes:
-            tag=mapper(role,item)
-            all_parts.append((*item,float(tag),0.0))
-    groups.clear()
-    return ((name,'Kit'),all_parts)
 
 def save_blocks():
     # Low silhouettes stay available even while the next detail block is loading.
@@ -139,18 +127,10 @@ def bake_street():
 
 def bake_kits():
     kits={}
-    def vehicle_tag(role,b):
-        if role=='Glass':return 2
-        if role in ['Light','Rim']: return 4 if b[2]<-1 else 3
-        if b[8:11]==rgb('ebedf0'):return 1
-        return 0
-    for name,fn in [('Sedan',lambda:life.car(0,0,0,'ebedf0')),
-                    ('Taxi',lambda:life.car(0,0,0,'edac26',True)),
-                    ('Van',lambda:life.car(0,0,0,'ebedf0',False,True)),
-                    ('Bus',lambda:life.bus(0,0,0)),
-                    ('Lamp',lambda:street.lightpole(0,0,0))]:
-        key,items=batch(name,fn,vehicle_tag)
-        kits[key]=items
+    street.lightpole(0,0,0)
+    kits['Lamp','Kit']=[(*b,(4 if b[2]<-1 else 3) if role in ('Light','Rim') else 0,0)
+                        for (_,role),rows in groups.items() for b in rows]
+    groups.clear()
     for i in range(3):
         sprout(i)
         kits.update(groups)
@@ -167,4 +147,4 @@ def bake_kits():
     bx,_,bz,*_=layout.street['bikes'][1]
     for i in range(6):life.bike(bx,bz+1.82-i*.72,112,'4dc1cd')
     groups.update(kits)
-    save('street_life.glb')
+    save('street_life.glb',vehicles.build(layout.traffic['vehicle_models']))

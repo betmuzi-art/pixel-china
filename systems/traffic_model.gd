@@ -59,15 +59,16 @@ func _init(config: Dictionary) -> void:
                 if (j+3*n)%6==0: type="Taxi"
                 if index==approach.centers.size()-1 and (j==(3 if axis==0 else 1) or j==quantity-1):
                     type="Bus"
-                var half_length:=5.14 if type=="Bus" else 2.33
+                var half_length:=float(config.vehicle_models[type].length)*.5
                 var q:float=-length*.5+length*(j+.29+float((n*13)%26)/48.)/quantity
                 if quantity==7 and axis==1 and j in [1,2,3]:
                     q=stop-half_length-(3-j)*10.
                 if quantity==7 and axis==0 and j==3:
                     q=-8.+(n%3)*12.+(4. if direction<0 else 0.)
-                lane.cars.append({"uid":car_count,"id":type,"q":q,"v":0. if axis==1 and q<0 else lane.speed,
+                var queued:bool=axis==1 and q<0
+                lane.cars.append({"uid":car_count,"id":type,"q":q,"v":0. if queued else lane.speed,
                     "half":half_length,"coat":Color(config.coats[(n+j*3)%config.coats.size()]).srgb_to_linear(),
-                    "dwell":0.,"visited":false,"brake":false})
+                    "dwell":0.,"visited":false,"brake":queued})
                 car_count+=1
             lanes.append(lane)
     for r in config.crossings:
@@ -262,11 +263,15 @@ func _step_lane(lane,dt:float,observer:Vector3) -> void:
                     car.dwell+=dt
                     if car.dwell>station.seconds: car.visited=true
         var target:=minf(lane.speed,sqrt(7.4*maxf(0.,gap)))
-        car.brake=target<car.v-.12 or target<.05
-        car.v=move_toward(car.v,target,dt*(4.6 if car.brake else 2.85))
+        var previous_speed:float=car.v
+        var hard_brake:bool=target<car.v-.12 or target<.05
+        car.v=move_toward(car.v,target,dt*(4.6 if hard_brake else 2.85))
         var step:=minf(maxf(0.,gap),car.v*dt)
         car.q+=step
         if step==0. and dt>0.: car.v=0.
+        # The controller alternates between two deceleration rates on approach.
+        # Keep the lamps on through both, including the stationary dwell.
+        if dt>0.:car.brake=car.v<previous_speed-.0001 or car.v<.05
         if car.q>length*.5:
             car.q-=length
             car.visited=false

@@ -67,8 +67,72 @@ func _pedestrians() -> void:
     sim._pass_player(queued,queued.a,1.)
     check(queued.sidestep==Vector3.ZERO,"Bus queue drifted")
 
+func _brake_lights() -> void:
+    var sim=Traffic.new(DATA.data)
+    var bus:Dictionary
+    for lane in sim.lanes:
+        if lane.axis!=sim.station.axis or lane.dir!=sim.station.direction:continue
+        for car in lane.cars:
+            if car.id=="Bus" and car.q<sim.stop_q:bus=car
+    var transitions:=0
+    var missed:=0
+    var parked:=false
+    for frame in range(60*14):
+        var old:bool=bus.brake
+        var speed:float=bus.v
+        sim.advance(1./60.)
+        if bus.brake!=old:transitions+=1
+        if bus.v<speed-.001 and not bus.brake:missed+=1
+        if bus.dwell>1. and bus.v==0. and bus.brake:parked=true
+    check(parked and missed==0 and transitions==2 and not bus.brake,"Bus brake lamps flickered or failed to release")
+
+func _vehicle_models(streets) -> void:
+    # The dummy renderer counts submissions but does not store MultiMesh data.
+    var readback:=DisplayServer.get_name()!="headless"
+    var saved:Vector3=streets.camera.position
+    var lane:Dictionary=streets.lanes[0].duplicate(false)
+    var samples:={}
+    for source in streets.lanes:
+        for car in source.cars: samples[car.id]=car
+    for kind in streets.vehicles:
+        var car:Dictionary=samples[kind].duplicate()
+        var spec:Dictionary=streets.vehicles[kind]
+        var radius:float=spec.wheel_radius
+        check(is_equal_approx(car.half*2,spec.length),kind+" simulation length")
+        lane.cars=[car]
+        car.q=0.
+        car.brake=true
+        var parked:=Transform3D.IDENTITY
+        for step in range(4):
+            if step==2:
+                car.q=radius*PI*.5
+                car.brake=false
+            var pos:Vector3=streets.model.location(lane,car.q)
+            streets.camera.position=pos+Vector3.UP*(streets.VEHICLE_DETAIL_RANGE+1. if step==3 else 5.)
+            for key in streets.counters:streets.counters[key]=0
+            streets.engine_count=0
+            streets._render_lane(lane,OFF_ROAD,{})
+            var counts:Dictionary=streets.counters
+            check(counts[kind]+counts[kind+"Far"]==1,kind+" lost or doubled")
+            check(counts[kind]==int(step!=3) and counts[kind+"Glass"]==counts[kind]
+                and counts.Wheel==4*counts[kind],kind+" glass/wheel LOD")
+            if step==3 or not readback:continue
+            var wheels:MultiMesh=streets.district.batches.Wheel
+            var wheel:=wheels.get_instance_transform(0)
+            var paint:Color=streets.district.batches[kind].get_instance_custom_data(0)
+            check(roundi(paint.a)==car.uid*2+int(car.brake),kind+" brake and plate code")
+            check(is_equal_approx(wheel.origin.y-radius,streets.ROAD_Y),kind+" wheel contact")
+            if step==0:parked=wheel
+            if step==1:check(wheel.is_equal_approx(parked),kind+" parked wheel moved")
+            if step==2:
+                check(wheel.basis.y.is_equal_approx(parked.basis.z),kind+" incorrect wheel travel")
+    streets.camera.position=saved
+    streets.advance(0.)
+    print("Vehicle detail batches checked. Wheel and light readback: ",readback)
+
 func _run():
     _pedestrians()
+    _brake_lights()
     _sweep(OFF_ROAD,0.)
     _sweep(OFF_ROAD,0.,true)
     _sweep(Vector3(-55,.05,26),0.)
@@ -78,6 +142,7 @@ func _run():
     root.add_child(g)
     var streets=g.streets
     streets.moving=false
+    _vehicle_models(streets)
     var crowd:={}
     for i in range(26):
         crowd[i]=[{"id":"Sedan","half":2.33},Transform3D(Basis.IDENTITY,Vector3(i,0,50))]

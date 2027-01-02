@@ -33,6 +33,14 @@
 
 机动车模拟覆盖一处正交十字路口。任意交叉角、转弯、跨路口导航和车道变换仍待开发。地标交互只记录入口到访。雨天反射是低分辨率镜像视角。
 
+## 车辆模型与灯光
+
+`data/transport.json` 的 `vehicle_models` 以米记录主车身尺寸、轮胎半径、轮距和两根车轴相对车身中心的纵向位置。车头朝局部 +Z，轮轴沿 X。车辆间距使用车长，行人身边的碰撞盒使用主车身尺寸。后视镜、顶灯和车顶设备不计入碰撞盒。
+
+`tools/vehicles.py` 以厘米造型，导出时换算为米。执行 `python3 tools/life.py` 重建 `assets/street_life.glb`，再用 `godot --headless --path . --import` 导入。以轿车为例，48 米内绘制 `Sedan__Kit` 车身和内饰、`SedanGlass__VehicleGlass` 车窗以及四个共享的 `Wheel__Kit` 实例。轮子按行驶距离除以轮胎半径得到滚动角。远处改用含轮胎和深色车窗的 `SedanFar__Kit`，保留车灯和主色。
+
+车身实例的 RGB 保存线性车漆颜色，第四个分量为两倍车辆编号加刹车标志。车牌末两位取自车辆编号，切换批次后保持一致。灯光随减速和停车状态变化。用 `checks/traffic.gd` 测试进站减速、停靠和起步，有窗口运行时还会检查实际写入 MultiMesh 的车轮和刹车数据。
+
 ## 人物模型与动作
 
 `tools/people.py` 按厘米造型，导出时转换为米。执行 `python3 tools/life.py` 重建 `assets/street_life.glb`，再用 `godot --headless --path . --import` 导入。玩家使用独立的 `Player__Hero`。路人造型由 `data/transport.json` 的 `pedestrian_styles` 登记，每种造型生成一对近景和远景网格，如 `Walker__Person` 和 `WalkerFar__Person`。相机 36 米内显示细节，远处保留发型、服装主色和配件轮廓。每名行人只写入一个 MultiMesh 批次。
