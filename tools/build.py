@@ -2,6 +2,7 @@
 import xinbai
 import street
 import life
+import footsteps
 import mixc
 import landmark_lod
 import wanlimiao
@@ -11,6 +12,7 @@ if __name__ == '__main__':
     xinbai.build()
     street.build()
     life.build()
+    footsteps.build()
     mixc.build()
     landmark_lod.build()
     wanlimiao.build()

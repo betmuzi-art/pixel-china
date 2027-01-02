@@ -3,8 +3,9 @@ extends RefCounted
 const FACADE=preload("res://shaders/facade.gdshader")
 const GLASS_RAIL=preload("res://shaders/balustrade.gdshader")
 const ROAD=preload("res://shaders/road.gdshader")
+const PEOPLE=preload("res://shaders/people.gdshader")
 const MARKET=preload("res://shaders/market.gdshader")
-const KINDS=["Solid","Ceramic","Glass","Shop","Tower","Diamond","Letter","Light","Rim","LED","Road","Windows","Leaf","Far","SignalEW","SignalNS","WalkEW","WalkNS","Kit","Poster","Stripe","Bronze","Tread","Balustrade","Ribbon","ArchLight","Arcade","Skyshow","Fountain"]
+const KINDS=["Solid","Ceramic","Glass","Shop","Tower","Diamond","Letter","Light","Rim","LED","Road","Windows","Leaf","Far","SignalEW","SignalNS","WalkEW","WalkNS","Kit","Poster","Stripe","Bronze","Tread","Balustrade","Ribbon","ArchLight","Arcade","Skyshow","Fountain","Person","Hero"]
 var cache:={}
 var night:=0.
 
@@ -14,7 +15,10 @@ func get_paint(key:String) -> ShaderMaterial:
         mat.shader=ROAD if key=="Road" else FACADE
         if key in ["Arcade","Skyshow","Fountain"]:mat.shader=MARKET
         if not KINDS.has(key): push_warning("Unknown material role "+key)
-        if key=="Balustrade":mat.shader=GLASS_RAIL
+        if key in ["Person","Hero"]:
+            mat.shader=PEOPLE
+            mat.set_shader_parameter("hero",key=="Hero")
+        elif key=="Balustrade":mat.shader=GLASS_RAIL
         elif key!="Road":mat.set_shader_parameter("kind",maxi(0,KINDS.find(key)))
         mat.set_shader_parameter("evening",night)
         cache[key]=mat

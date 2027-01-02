@@ -1,11 +1,13 @@
 extends CanvasLayer
 ## Screen-space controls, performance meter and route overlay.
 const HINTS := "1–8  机位   ·   9  万象城   ·   0  湾里庙   ·   M  地图   ·   F  步行   ·   T  昼夜   ·   R  下雨   ·   H  更多"
-const WALK_HINTS := "WASD  移动    ·    Shift  跑步    ·    空格  跳跃    ·    V  视角    ·    M  大地图    ·    Esc  返回    ·    H  更多"
-const GUIDE := "0  湾里庙    9  万象城    拖动环视    滚轮变焦\nM  大地图    N  目的地    F  步行 / 观赏        V  第一 / 第三人称        B  走路晃动        [  ]  鼠标灵敏度\nT  日景 / 傍晚        Y  时间流逝        R  降雨        Q  画质        P  帧率        H  收起"
+const FIRST_HINTS := "WASD 移动  ·  E 物品  ·  G 使用  ·  X 收起  ·  H 更多"
+const WALK_HINTS := "WASD  移动    ·    Shift  跑步    ·    空格  跳跃    ·    V  视角    ·    E  物品    ·    G  使用    ·    X  收起    ·    H  更多"
+const GUIDE := "WASD  移动    Shift  跑步    空格  跳跃    E  切换物品    G  使用    X  收起    J  脚步声\n0  湾里庙    9  万象城    拖动环视    滚轮变焦\nM  大地图    N  目的地    F  步行 / 观赏        V  第一 / 第三人称        B  走路晃动        [  ]  鼠标灵敏度\nT  日景 / 傍晚        Y  时间流逝        R  降雨        Q  画质        P  帧率        H  收起"
 var info := Label.new()
 var info_fade: Tween
 var guide_open := false
+var dock: CenterContainer
 var help: PanelContainer
 var label: Label
 var fade: Tween
@@ -23,9 +25,10 @@ func setup(city,journal) -> void:
 
 func _build_hint() -> void:
     var layer := self
-    var dock := CenterContainer.new()
+    dock=CenterContainer.new()
     layer.add_child(dock)
     dock.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+    dock.grow_vertical=Control.GROW_DIRECTION_BEGIN
     dock.offset_top = -95
     dock.offset_bottom = -31
     dock.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -96,8 +99,12 @@ func _measure_frame() -> void:
     frame_count = 0
     sample_start_us = now
 
+func walk_hint(first_person:bool) -> void:
+    if not guide_open: label.text=FIRST_HINTS if first_person else WALK_HINTS
+
 func hint(walking:bool,auto_hide := true) -> void:
     if fade: fade.kill()
+    dock.offset_top=-195 if guide_open else -95
     help.visible = true
     help.modulate.a = 1.
     label.text = GUIDE if guide_open else (WALK_HINTS if walking else HINTS)

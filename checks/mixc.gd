@@ -74,4 +74,5 @@ func _run() -> void:
         check(not hit.is_empty() and target.distance_to(hit.position)<.06,"Incorrect rear wall at "+str(u))
     check(tour.journal.visited.is_empty(),"Camera cycle saved a visit")
     print("MixC: ",shots.size()," exterior shots and 6 wall samples. Failures ",failures)
+    check(await preload("res://checks/scene_ready.gd").wait_for_loads(game),"Loading queue did not drain")
     quit(failures)

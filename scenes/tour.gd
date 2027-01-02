@@ -39,7 +39,7 @@ func setup(scene:Node3D,lens:Camera3D) -> void:
     camera=lens
     var interactive:=DisplayServer.get_name()!="headless" and not "--script" in OS.get_cmdline_args()
     journal=preload("res://systems/visits.gd").new(plaza.city.config.id,"user://visits-v1.json" if interactive else "")
-    motor.setup(scene,plaza.city,lens,plaza.streets.avatar)
+    motor.setup(scene,plaza.city,lens,plaza.district)
     add_child(hud)
     hud.setup(plaza.city,journal)
     hud.map_panel.traffic=plaza.streets.model
@@ -51,7 +51,8 @@ func setup(scene:Node3D,lens:Camera3D) -> void:
 
 func bookmark(index: int, exterior: int = -1) -> void:
     hud.guide_open=false
-    plaza.streets.avatar.visible_instance_count=0
+    motor.hide_visuals()
+    plaza.weather.set_umbrella(false)
     if walking:
         walking = false
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -88,6 +89,7 @@ func _rotate(delta: Vector2) -> void:
 
 func enter_street() -> void:
     walking=true
+    plaza.weather.set_umbrella(motor.carry.opened)
     hud.guide_open=false
     dragging=false
     last_site=-1
@@ -95,6 +97,7 @@ func enter_street() -> void:
     motor.spawn(plaza.city.sites[hud.map_panel.selected] if start.is_empty() else start)
     plaza.landmarks.update_physics(body.position)
     hud.hint(true)
+    hud.walk_hint(not third_person)
 
 func _next_destination() -> void:
     _choose_destination((hud.map_panel.selected+1)%plaza.city.sites.size())
@@ -162,11 +165,26 @@ func _unhandled_input(event: InputEvent) -> void:
             if not walking:
                 third_person=true
                 enter_street()
-            else: third_person=not third_person
+            else:
+                third_person=not third_person
+                hud.walk_hint(not third_person)
             hud.notify("第三人称" if third_person else "第一人称")
         elif key in [KEY_BRACKETLEFT,KEY_BRACKETRIGHT,KEY_MINUS,KEY_EQUAL]:
             sensitivity=clampf(sensitivity+(.1 if key in [KEY_BRACKETRIGHT,KEY_EQUAL] else -.1),.25,2.5)
             hud.notify("鼠标灵敏度  %d%%"%roundi(sensitivity*100.))
+        elif walking and key in [KEY_E,KEY_G,KEY_X]:
+            if key==KEY_G:
+                hud.notify(motor.carry.use_item(hud.map_panel))
+            else:
+                if motor.carry.item==motor.carry.Item.PHONE and hud.map_panel.expanded:
+                    hud.map_panel.toggle()
+                var message:String=motor.carry.cycle() if key==KEY_E else motor.carry.select(motor.carry.Item.EMPTY)
+                hud.notify(message)
+            plaza.weather.set_umbrella(motor.carry.opened)
+        elif key==KEY_J:
+            motor.steps.muted=not motor.steps.muted
+            if motor.steps.muted:motor.steps.stop()
+            hud.notify("脚步声已关闭" if motor.steps.muted else "脚步声已开启")
         elif key==KEY_P: hud.toggle_meter()
         elif key==KEY_M: hud.map_panel.toggle()
         elif key==KEY_N: _next_destination()
@@ -179,7 +197,7 @@ func _unhandled_input(event: InputEvent) -> void:
             elif walking: bookmark(view_index,exterior_index)
             else: bookmark(0)
         elif key==KEY_SPACE and walking and body.is_on_floor():
-            body.velocity.y=5.1
+            motor.jump(plaza.weather.wetness)
         elif key in [KEY_W,KEY_A,KEY_S,KEY_D] and not walking:
             enter_street()
     if event is InputEventMouseButton:
@@ -200,7 +218,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta:float) -> void:
     if walking:
         plaza.landmarks.update_physics(body.position)
-        motor.tick(delta)
+        motor.tick(delta,plaza.weather.wetness)
         var index:int=plaza.city.arrival(body.position)
         if index>=0 and last_site!=index:
             var site:Dictionary=plaza.city.sites[index]

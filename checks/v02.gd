@@ -20,15 +20,7 @@ func _tap(key:Key) -> void:
     await _press(key,false)
 
 func _settle_blocks(game:Node3D) -> void:
-    # Fixed-step execution can consume 28 frames before the OS finishes a GLB.
-    var deadline:=Time.get_ticks_msec()+5000
-    for i in range(3):await process_frame
-    while Time.get_ticks_msec()<deadline:
-        await process_frame
-        if game.district.jobs.is_empty() and game.district.in_flight.is_empty() \
-                and game.landmarks.jobs.is_empty() and game.landmarks.loading.is_empty():return
-        if DisplayServer.get_name()=="headless":OS.delay_msec(1)
-    check(false,"Block loader did not settle")
+    check(await preload("res://checks/scene_ready.gd").wait_for_loads(game),"Loading queue did not drain")
 
 func _run() -> void:
     var g=load("res://scenes/plaza.tscn").instantiate()
@@ -42,7 +34,21 @@ func _run() -> void:
         check(not proxy.shape is ConcavePolygonShape3D,"Render mesh used by physics")
     var initial=g.district.live_count
     check(initial>0 and initial<g.district.sectors.size(),"Expected a mixture of near and far blocks")
+    check(streets.avatar.mesh==g.district.meshes.Player and streets.avatar.mesh!=g.district.meshes.Walker,
+        "The hero must have a distinct mesh")
     var saved=g.cam.transform
+    var first=streets.walkers[0]
+    var anchor:Vector3=first.a.lerp(first.b,first.t)
+    for offset in [0.,100.]:
+        g.cam.position=anchor+Vector3.UP*offset
+        streets.advance(0.)
+        var near_count:=0
+        var far_count:=0
+        for style in streets.model.styles:
+            near_count+=g.district.batches[style].visible_instance_count
+            far_count+=g.district.batches[style+"Far"].visible_instance_count
+        check(near_count+far_count==streets.model.active_walkers.size(),"Lost or duplicated a pedestrian")
+        check((near_count>0)==(offset==0.) and far_count>0,"Pedestrian detail range")
     g.cam.position=Vector3(800,18,800)
     for i in range(6): await physics_frame
     check(g.district.live_count==0,"Distant blocks not freed")
@@ -83,10 +89,12 @@ func _run() -> void:
     tour.yaw=0.
     tour.body.position=Vector3(-38.60,.12,11.6)
     for i in range(12): await physics_frame
+    var hand:MeshInstance3D=tour.motor.first_view
+    check(not hand.visible and hand.mesh==streets.avatar.mesh,"Empty hand should be hidden on entry")
     var before:Vector3=g.cam.position
     await _press(KEY_W)
     var delta_y:=0.
-    for i in range(32):
+    for i in range(ceili(2.2/tour.motor.WALK_SPEED*Engine.physics_ticks_per_second)):
         var prev:Vector3=g.cam.position
         await physics_frame
         delta_y=maxf(delta_y,absf(g.cam.position.y-prev.y))
@@ -95,16 +103,18 @@ func _run() -> void:
     check(delta_y<.024 and g.cam.position.y-before.y>.12,"Curb discontinuity or obstructed path")
     await _tap(KEY_V)
     for i in range(8): await physics_frame
-    check(tour.third_person and streets.avatar.visible_instance_count==1,"Missing player model")
+    check(tour.third_person and streets.avatar.visible_instance_count==1 and not hand.visible,"Chase avatar or hand visibility")
     check(g.cam.position.distance_to(tour.body.position)>2.,"Chase camera did not engage")
     await _tap(KEY_BRACKETRIGHT)
     check(tour.sensitivity>1.,"Sensitivity setting")
+    var previous_bob:bool=tour.bob_enabled
     await _tap(KEY_B)
-    check(tour.bob_enabled,"Head bob toggle")
+    check(tour.bob_enabled!=previous_bob,"Head bob toggle")
     await _tap(KEY_V)
-    for i in range(4): await physics_frame
-    check(streets.avatar.visible_instance_count==0,"Avatar should be hidden in first person")
+    for i in range(ceili(tour.motor.SWITCH_TIME*Engine.physics_ticks_per_second)+1): await physics_frame
+    check(streets.avatar.visible_instance_count==0 and not hand.visible,"Empty hand reappeared after switching views")
     await _tap(KEY_ESCAPE)
+    check(not hand.visible and streets.avatar.visible_instance_count==0,"Player leaked into a panorama")
     await _tap(KEY_Q)
     check(g.quality and root.msaa_3d==Viewport.MSAA_4X,"Quality switch")
     await _tap(KEY_Y)

@@ -1,5 +1,8 @@
 extends Node3D
 ## Batches and nearby collision proxies. Simulation is independent of the camera.
+const DETAIL_RANGE := 36.0
+const PERSON_RANGE := 8.0
+const PERSON_LAYER := 4
 const TrafficModel=preload("res://systems/traffic_model.gd")
 var model: TrafficModel
 var district
@@ -16,6 +19,8 @@ var active_proxies := {}
 var free_proxies: Array[StaticBody3D] = []
 var moving := true
 var vehicle_near := 0
+var pedestrian_proxies:={}
+var free_pedestrians:Array[StaticBody3D]=[]
 var lanes: Array:
     get: return model.lanes
 var walkers: Array:
@@ -34,10 +39,17 @@ func setup(instances,lens:Camera3D,materials,config:Dictionary) -> void:
     camera=lens
     model=TrafficModel.new(config)
     for kind in ["SignalEW","SignalNS","WalkEW","WalkNS"]: paints[kind]=materials.get_paint(kind)
-    for id in ["Sedan","Van","Taxi","Bus","Walker","Courier","Shopper"]:
-        district.batch(id,model.car_count if id in ["Sedan","Van","Taxi","Bus"] else 0)
+    for id in ["Sedan","Van","Taxi","Bus"]:
+        district.batch(id,model.car_count)
         counters[id]=0
-    avatar = district.batch("Walker",1,"Kit","Player")
+    # A walker occupies one slot in either batch. Allocate by actual population.
+    var counts:={}
+    for person in model.walkers: counts[person.id]=counts.get(person.id,0)+1
+    for style in counts:
+        for id in [style,style+"Far"]:
+            district.batch(id,counts[style],"Person")
+            counters[id]=0
+    avatar=district.batch("Player",1,"Hero")
     var shade := MultiMeshInstance3D.new()
     shade.name="CarLightPools"
     contact.transform_format=MultiMesh.TRANSFORM_3D
@@ -127,23 +139,50 @@ func _sync_collisions(nearby:Dictionary) -> void:
         collider.collision_layer=2
     vehicle_near=active_proxies.size()
 
-func _render_people() -> void:
-    for id in ["Walker","Courier","Shopper"]:
-        var mm:MultiMesh=district.batches[id]
-        if mm.instance_count<model.active_walkers.size():
-            mm.instance_count=model.active_walkers.size()
+func _person_proxy(uid:int,scale_factor:float) -> StaticBody3D:
+    if pedestrian_proxies.has(uid):return pedestrian_proxies[uid]
+    var proxy:StaticBody3D
+    if free_pedestrians.is_empty():
+        proxy=StaticBody3D.new()
+        proxy.collision_mask=0
+        var hit:=CollisionShape3D.new()
+        hit.shape=CapsuleShape3D.new()
+        proxy.add_child(hit)
+        add_child(proxy)
+    else:
+        proxy=free_pedestrians.pop_back()
+    var capsule:CapsuleShape3D=proxy.get_child(0).shape
+    capsule.height=1.80*scale_factor
+    capsule.radius=.30*scale_factor
+    proxy.collision_layer=PERSON_LAYER
+    pedestrian_proxies[uid]=proxy
+    return proxy
+
+func _render_people(player:Vector3) -> void:
+    var nearby:={}
     for person in model.active_walkers:
         var dist:float=person.distance
         var dir:Vector3=(person.b-person.a).normalized()
-        var at:Vector3=person.a.lerp(person.b,person.t)
+        var at:Vector3=person.a.lerp(person.b,person.t)+person.sidestep
         if person.axis>=0:
             var toward_edge:float=minf(person.t,1.-person.t)*dist
             at.y=-.15*smoothstep(1.25,2.,toward_edge)
-        var step:=sin(float(person.step)) if person.moving else 0.
+        if at.distance_squared_to(player)<PERSON_RANGE*PERSON_RANGE:
+            var proxy:=_person_proxy(person.uid,person.size)
+            proxy.position=at+Vector3.UP*(.90*person.size)
+            nearby[person.uid]=true
         var coat:Color=person.tint
-        coat.a=step*.48+.5
-        at.y+=absf(step)*.034
-        _draw(person.id,Transform3D(Basis(Vector3.UP,atan2(dir.x,dir.z)).scaled(Vector3.ONE*person.size),at),coat)
+        coat.a=person.step if person.moving else -1.
+        var id:String=person.id
+        if camera.position.distance_squared_to(at)>DETAIL_RANGE*DETAIL_RANGE: id+="Far"
+        _draw(id,Transform3D(Basis(Vector3.UP,atan2(dir.x,dir.z)).scaled(Vector3.ONE*person.size),at),coat)
+
+    for uid in pedestrian_proxies.keys():
+        if nearby.has(uid):continue
+        var old:StaticBody3D=pedestrian_proxies[uid]
+        old.collision_layer=0
+        pedestrian_proxies.erase(uid)
+        free_pedestrians.append(old)
 
 func advance(dt:float) -> void:
     var player:Vector3=observer.call() if observer.is_valid() else Vector3(0,-500,0)
@@ -166,7 +205,7 @@ func advance(dt:float) -> void:
         for lane in lanes: _render_lane(lane,player,nearby)
     _sync_collisions(nearby)
     contact.visible_instance_count=engine_count
-    _render_people()
+    _render_people(player)
     for key in counters: district.batches[key].visible_instance_count=counters[key]
 
 func _physics_process(dt:float) -> void:

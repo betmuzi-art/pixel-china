@@ -240,6 +240,44 @@ class CityChecks(unittest.TestCase):
                     x,z=[u+(v-u)*k/steps for u,v in zip(a,b)]
                     self.assertTrue(any(l<=x<=r and t<=z<=bottom for l,t,r,bottom in self.city['walk_areas']))
 
+    def test_people_meshes(self):
+        model=Model(ROOT/'assets/street_life.glb')
+        styles=self.transport['pedestrian_styles']
+        self.assertEqual(len(styles),len(set(styles)))
+        self.assertNotIn('Player',styles)
+        for style in ['Player',*styles]:
+            hero=style=='Player'
+            near=style+('__Hero' if hero else '__Person')
+            for name in ([near] if hero else [near,style+'Far__Person']):
+                with self.subTest(mesh=name):
+                    points=model.vertices(name)
+                    tags=model.vertices(name,'TEXCOORD_0')
+                    self.assertEqual(len(points),len(tags))
+                    self.assertAlmostEqual(min(y for x,y,z in points),0.,places=5)
+                    self.assertTrue(1.8<max(y for x,y,z in points)<2.)
+                    expected=set(range(8))
+                    if style in ('Shopper','Courier','Commuter'):expected.add(8)
+                    self.assertEqual({joint for joint,dye in tags},expected)
+                    self.assertEqual({dye for joint,dye in tags},{0} if hero else {0,1})
+                    if name!=near:
+                        self.assertLess(len(points),.6*len(model.vertices(near)))
+
+    def test_held_items(self):
+        model=Model(ROOT/'assets/street_life.glb')
+        for key in ('Phone','MilkTea','UmbrellaOpen','UmbrellaClosed'):
+            points=model.vertices(key+'__Solid')
+            self.assertTrue(all(math.isfinite(x) for point in points for x in point))
+            self.assertLess(min(y for x,y,z in points),.01)
+            self.assertGreater(max(y for x,y,z in points),.16)
+        hero=model.vertices('Player__Hero')
+        tags=model.vertices('Player__Hero','TEXCOORD_0')
+        legs={p for p,(joint,_) in zip(hero,tags) if joint in [3,4,5]}
+        lower=model.vertices('FirstBody__Hero')
+        lower_tags=model.vertices('FirstBody__Hero','TEXCOORD_0')
+        self.assertEqual({j for j,_ in lower_tags},{0,3,4,5})
+        self.assertEqual({p for p,(j,_) in zip(lower,lower_tags) if j!=0},legs)
+        self.assertLess(max(y for x,y,z in lower),1.)
+
     def test_mesh_files(self):
         district=read('assets/district.json')
         paths=[s['model'].replace('res://','') for s in self.sites]

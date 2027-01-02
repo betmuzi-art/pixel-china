@@ -80,9 +80,12 @@ func _run():
     route.reverse()
     for row in route:
         var goal:=Vector2(row[0],row[1])
+        var start:Vector3=tour.body.position
+        var metres:=Vector2(start.x,start.z).distance_to(goal)
+        var limit:=ceili((metres*1.15/tour.motor.WALK_SPEED+2.)*Engine.physics_ticks_per_second)
         var frames:=0
         await _key(KEY_W,true)
-        while frames<620:
+        while frames<limit:
             var p:Vector3=tour.body.position
             var offset:=goal-Vector2(p.x,p.z)
             if offset.length()<.32:break
@@ -92,7 +95,7 @@ func _run():
         await _key(KEY_W,false)
         for i in range(10):await physics_frame
         print("Waypoint ",goal,"   actual ",tour.body.position,"   steps ",frames)
-        if frames>=620:
+        if frames>=limit:
             can_move=false
             break
     check(can_move,"Walking route is obstructed")

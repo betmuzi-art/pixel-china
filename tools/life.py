@@ -1,43 +1,6 @@
-"""Reusable voxel figures, bicycles and traffic for the Xinbai intersection."""
+"""Reusable street props and traffic. Character meshes are in people.py."""
 from mesh import *
-from random import Random
-rng=Random(38)
 TIRE,CHROME,GLAZING='111d29','bac6c9','254054'
-skins=['f0ba86','dda573','efc18e','c18561']
-tops=['eda32f','e75134','548ab2','207a83','e9e7d0','9b5269','234863','f68c55','e9cc98']
-
-def person(x,z,a,top=None,k=1,street=False,hat=False):
-    with place(x,-.15 if street else 0,z,a,'Pedestrians'):
-        def brick(x,y,z,w,h,d,c): box(x*k,y*k,z*k,w*k,h*k,d*k,c)
-        skin=rng.choice(skins)
-        hair=rng.choice(['432c29','352c2a','222835','393035'])
-        shirt=top or rng.choice(tops)
-        pants=rng.choice(['243750','3f5064','322e38','665a53','294b66'])
-        step=rng.choice([0,.07,.15,.18])
-        for s in [-1,1]:
-            brick(s*.116,.40,step*s*.54,.205,.63,.253,pants)
-            brick(s*.116,.097,.04+step*s,.224,.172,.32,'202c39')
-            brick(s*.116,.033,.045+step*s,.229,.056,.34,'edeee3')
-            brick(s*.326,1.108,-.46*step*s,.19,.35,.30,shirt)
-            brick(s*.326,.842,-step*s,.171,.26,.19,skin)
-        brick(0,.99,0,.478,.60,.34,shirt)
-        brick(0,.735,0,.475,.074,.361,mix(shirt,'241e30',.35))
-        brick(0,1.28,0,.20,.15,.22,skin)
-        brick(0,1.555,.02,.50,.48,.464,skin)
-        brick(0,1.77,0,.535,.18,.51,hair)
-        brick(0,1.586,-.145,.53,.286,.218,hair)
-        brick(-.145,1.674,.234,.219,.106,.057,hair)
-        for s in (-1,1): brick(s*.116,1.545,.259,.067,.077,.022,'2c2930')
-        if hat:
-            brick(0,1.87,0,.56,.17,.55,shirt)
-            brick(0,1.815,.32,.561,.071,.27,shirt)
-        if rng.random()<.46:
-            brick(0,1.0,-.234,.382,.495,.21,'935340')
-            brick(0,1.13,-.352,.375,.116,.066,'c17a49')
-            for s in (-1,1): brick(s*.17,1.162,.174,.05,.29,.031,'81533b')
-        elif rng.random()<.55:
-            brick(.335,.47,-step,.28,.36,.28,'ffda81')
-            for s in (-1,1): brick(.335+s*.07,.669,-step,.02,.138,.03,'825335')
 
 def tire(x,y,z,scale=1):
     for h,d in [(.69,.32),(.55,.55),(.33,.69)]:

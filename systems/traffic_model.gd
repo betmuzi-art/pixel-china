@@ -24,6 +24,7 @@ var lanes := []
 var walkers := []
 var car_count := 0
 var shirts: Array
+var styles: Array
 var waiting_for_clearance := false
 var stop_q: float
 
@@ -38,6 +39,7 @@ func _init(config: Dictionary) -> void:
     road_half_width=config.road_half_width
     min_gap=config.min_gap
     shirts=config.shirts
+    styles=config.pedestrian_styles
     station=config.bus_stop
     var coord:float=station.position[int(station.axis)]
     stop_q=(coord-(center.x if station.axis==0 else center.z))*station.direction
@@ -84,7 +86,9 @@ func _init(config: Dictionary) -> void:
 func _route(a:Vector3,b:Vector3,n:int,axis:int=-1) -> void:
     for i in range(n):
         var id:=walkers.size()
-        var style:String=["Walker","Courier","Shopper","Walker","Shopper"][id%5]
+        # Rotate each group so a given outfit can wear every shirt colour.
+        var group:=floori(float(id)/styles.size())
+        var style:String=styles[(id+group*3)%styles.size()]
         var pace:=1.58+.12*(id%4)
         var crossing := axis>=0
         var progress := (i+.42)/n
@@ -100,10 +104,10 @@ func _route(a:Vector3,b:Vector3,n:int,axis:int=-1) -> void:
         var finish:Vector3=(a if rev else b)+side
         var bounds:=Rect2(Grid.planar(start),Vector2.ZERO).expand(Grid.planar(finish))
         path_grid.insert(bounds,id)
-        walkers.append({"id":style,"bounds":bounds,"distance":start.distance_to(finish),
+        walkers.append({"uid":id,"id":style,"bounds":bounds,"distance":start.distance_to(finish),
             "last_update":0.,"a":start,"b":finish,"t":progress,"axis":axis,
             "pace":pace,"wait":float(i)*.46 if crossing else 0.,"step":float(i),
-            "moving":not crossing,"tint":Color(shirts[(id*3+1)%shirts.size()]).srgb_to_linear(),
+            "moving":not crossing,"sidestep":Vector3.ZERO,"tint":Color(shirts[(id*3+1)%shirts.size()]).srgb_to_linear(),
             "size":.84+float((id*11)%9)*.027,"face":0.,"line":i})
         if crossing: crossers.append(walkers.back())
     if axis==0:
@@ -182,6 +186,38 @@ func advance(dt:float,observer:=Vector3(0,-500,0),remote:=false) -> void:
         if person.axis==-1:
             _walk(person,dt)
             person.last_update=elapsed
+        if absf(person.a.y-observer.y)<1.5 or person.sidestep!=Vector3.ZERO:
+            _pass_player(person,observer,dt)
+
+# Keep signal timing and longitudinal progress on the configured path.
+# Move to one side of the approaching player, then ease back into the lane.
+func _pass_player(person:Dictionary,player:Vector3,dt:float) -> void:
+    var offset:Vector3=person.sidestep
+    var gap:Vector3=person.a.lerp(person.b,person.t)-player
+    var target:=Vector3.ZERO
+    # Waiting crossers may make space along the curb but cannot advance
+    # through a red light. Bus-stop queues stay in their marked spots.
+    var can_yield:bool=person.moving or person.axis>=0
+    if can_yield and absf(gap.y)<1.5 and gap.length_squared()<12.25:
+        var along:Vector3=(person.b-person.a).normalized()
+        var lateral:=Vector3.UP.cross(along)
+        var side:=gap.dot(lateral)
+        var sign_side:=signf(side)
+        if absf(side)<.16 and offset.length_squared()>.0025:
+            sign_side=signf(offset.dot(lateral))
+        if sign_side==0.:sign_side=1.
+        var weight:=1.-smoothstep(.65,3.4,absf(gap.dot(along)))
+        target=lateral*sign_side*maxf(0.,.92-absf(side))*weight
+    offset=offset.move_toward(target,dt*2.65)
+    # A late turn or a newly spawned player may be inside the evasion arc.
+    # Resolve that contact on the pedestrian side, never push the player uphill.
+    if can_yield and absf(gap.y)<1.45:
+        var separation:=Vector3(gap.x,0.,gap.z)+offset
+        var clearance:float=.30+.30*person.size
+        if separation.length_squared()<clearance*clearance:
+            var normal:=separation.normalized() if separation.length_squared()>.00001 else Vector3.UP.cross((person.b-person.a).normalized())
+            offset+=normal*(clearance-separation.length())
+    person.sidestep=offset
 
 func _step_junction(dt:float,observer:Vector3) -> void:
     var outgoing:=int(clock>=half_cycle)
@@ -246,7 +282,7 @@ func _walk(person:Dictionary,dt:float) -> void:
     else: person.moving=true
     if person.moving:
         person.t=minf(1.,person.t+dt*person.pace/person.distance)
-        person.step+=dt*person.pace*5.45
+        person.step=fposmod(person.step+dt*person.pace*5.45/person.size,TAU)
         if person.t>=1.:
             _reverse(person)
             person.t=0.

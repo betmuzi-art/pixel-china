@@ -85,6 +85,9 @@ func _sync_mirror() -> void:
     env.fog_light_color=plaza.env.fog_light_color
     env.fog_light_energy=plaza.env.fog_light_energy
 
+func set_umbrella(opened:bool) -> void:
+    falling.set_shader_parameter("sheltered",opened)
+
 func wet(on:bool, immediate:=false) -> void:
     raining=on
     if on:

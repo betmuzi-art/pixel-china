@@ -39,7 +39,8 @@ func follow(points:Array,label:String):
         var goal:=Vector2(row[0],row[1])
         var count:=0
         var before:Vector3=tour.body.position
-        var limit:=int(Vector2(before.x,before.z).distance_to(goal)*16)+130
+        var metres:=Vector2(before.x,before.z).distance_to(goal)
+        var limit:=ceili((metres*1.15/tour.motor.WALK_SPEED+2.)*Engine.physics_ticks_per_second)
         var remaining:=INF
         await key(KEY_W,true)
         while count<limit:

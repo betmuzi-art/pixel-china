@@ -76,15 +76,26 @@ func _run() -> void:
     for i in range(12): await physics_frame
     check(tour.walking and body.is_on_floor(), "Spawn failed to settle")
     await _screen("walk")
-    before=body.position
     await _key(KEY_W)
-    for i in range(18): await physics_frame
+    # Measure horizontal displacement at full speed, including the return to walking.
+    for sprint in [false,true,false]:
+        await _key(KEY_SHIFT,sprint)
+        for i in range(12): await physics_frame
+        before=body.position
+        var ticks:=roundi(Engine.physics_ticks_per_second*.5)
+        for i in range(ticks): await physics_frame
+        var travel:=body.position-before
+        var speed:=Vector2(travel.x,travel.z).length()*Engine.physics_ticks_per_second/ticks
+        var expected:=4.5 if sprint else 1.8
+        check(absf(speed-expected)<.02,"Expected %.1f m/s, measured %.3f m/s"%[expected,speed])
+        var arms=tour.motor.first_view
+        check(arms.visible and arms.left_arm.visible and not arms.holding,"Missing natural arm swing")
     await _key(KEY_W,false)
-    check(before.distance_to(body.position)>.4, "Walk did not move")
     await _key(KEY_SPACE)
     await _key(KEY_SPACE,false)
     for i in range(10): await physics_frame
     check(body.position.y > .35,"Jump did not lift the player")
+    check(not tour.motor.first_view.holding and not tour.motor.carry.foreground.visible,"Unrequested grip during a jump")
     await _key(KEY_ESCAPE)
     await _key(KEY_ESCAPE,false)
     check(not tour.walking and Input.mouse_mode==Input.MOUSE_MODE_VISIBLE, "Mouse release failed")

@@ -11,6 +11,8 @@ import street
 import xinbai
 import mixc
 import district
+import people
+import carry
 import wanlimiao
 from mesh import ROOT, groups
 
@@ -47,6 +49,28 @@ class SurfaceTests(unittest.TestCase):
                         break
                     if paint != other and min(hi, top) > max(lo, bottom) + 0.00001:
                         self.fail(f"Overlapping {part} faces on plane {key}: {paint} and {other}")
+
+    def test_people(self):
+        for style in people.PALETTE:
+            for far in ([False] if style=='Player' else [False, True]):
+                with self.subTest(style=style, far=far):
+                    groups.clear()
+                    people.build(style, far)
+                    name = style + ('Far' if far else '')
+                    self.check_visible_planes(name, {'Hero','Person'}, 0)
+                    # The two upright handles and the bag must move together.
+                    if style in ('Shopper','Courier','Commuter'):
+                        parts = groups[name,'Person']
+                        carried = [b for b in parts if b[0]>.25 and b[1]<.70]
+                        self.assertGreaterEqual(len(carried), 3)
+                        self.assertTrue(all(b[11]==people.BAG for b in carried))
+                        self.assertTrue(all(b[0]-b[3]/2>.22 for b in carried))
+
+    def test_carry(self):
+        carry.build()
+        for key in ['FirstBody','Phone','MilkTea','UmbrellaOpen','UmbrellaClosed']:
+            with self.subTest(mesh=key):
+                self.check_visible_planes(key,{'Solid','Hero'},-1.)
 
     def test_foliage(self):
         street.streetscape()

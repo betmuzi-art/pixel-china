@@ -1,6 +1,6 @@
 """One self-contained junction plus streamed city blocks and reusable props."""
 from mesh import *
-import street, life, layout
+import street, life, layout, people, carry
 from random import Random
 
 def sprout(style):
@@ -138,7 +138,6 @@ def bake_street():
     print(len(tree_sites),'trees',len(lamps),'lamps',len(blocks),'sectors')
 
 def bake_kits():
-    life.rng.seed(38)
     kits={}
     def vehicle_tag(role,b):
         if role=='Glass':return 2
@@ -156,32 +155,13 @@ def bake_kits():
         sprout(i)
         kits.update(groups)
         groups.clear()
-    # +Z is the front. The shader rotates limbs around separate shoulder/hip pivots.
-    for name,hat,hair in [('Walker',False,'382c2c'),('Courier',True,'292c31'),('Shopper',False,'482827')]:
-        life.person(0,0,0,'ebedf0',hat=hat)
-        items=[]
-        for row in groups['Pedestrians','Solid']:
-            x,y,z,w,h,d,c,s,*col=row
-            tag=0
-            if y<.62 and abs(x)<.24:
-                z=.032 if y<.15 else 0
-                tag=6
-            elif .24<abs(x)<.40 and y<1.25:
-                z=0
-                tag=7 if y>1.0 else 8
-            elif tuple(col)==rgb('ebedf0'):tag=1
-            if name=='Shopper' and y>1.60 and d>.4:col=rgb(hair)
-            items.append((x,y,z,w,h,d,c,s,*col,tag,0))
-        groups.clear()
-        if name=='Shopper':
-            box(0,1.54,-.24,.53,.46,.13,hair)
-            box(.37,.55,0,.25,.31,.31,'ecb163')
-        elif name=='Courier':
-            box(0,1.02,-.30,.52,.51,.28,'e59a2b')
-            box(0,1.14,-.45,.48,.068,.05,IVORY)
-        for rows in groups.values():items.extend([(*row,0,0) for row in rows])
-        groups.clear()
-        kits[name,'Kit']=items
+    people.build("Player")
+    carry.build()
+    for style in layout.traffic["pedestrian_styles"]:
+        people.build(style)
+        people.build(style, far=True)
+    kits.update(groups)
+    groups.clear()
     bx,_,bz,*_=layout.street['bikes'][0]
     for i in range(10):life.bike(bx-3.4+i*.75,bz,15,'f4b734' if i%3 else '3bb9b7')
     bx,_,bz,*_=layout.street['bikes'][1]

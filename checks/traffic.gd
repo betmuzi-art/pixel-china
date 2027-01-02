@@ -39,7 +39,36 @@ func _sweep(block:Vector3,delay:float,remote:=false) -> void:
     check(conflicts==0 and min_space>=1.6,"Intersection conflict or tailgating")
     check(passes[0]>0 and passes[1]>0 and not held_at_end,"Lane starved after release")
 
+func _pedestrians() -> void:
+    var sim=Traffic.new(DATA.data)
+    var walker:Dictionary=sim.walkers.filter(func(w):return w.axis==-1)[0]
+    var start:Vector3=walker.a.lerp(walker.b,walker.t)
+    var dir:Vector3=(walker.b-walker.a).normalized()
+    # Pass an oncoming player and return to the same route without changing pace.
+    var closest:=INF
+    for i in range(86):
+        var player:=start+dir*(3.4-4.5*i/60.)
+        sim.advance(1./60.,player)
+        var at:Vector3=walker.a.lerp(walker.b,walker.t)+walker.sidestep
+        closest=minf(closest,at.distance_to(player))
+        check(absf((at-start).dot(dir)-walker.pace*(i+1)/60.)<.002,"Sidestep changed progress")
+    check(closest>.80 and walker.sidestep==Vector3.ZERO,"Pedestrian pass or return failed")
+    print("Pedestrian clearance ",snappedf(closest,.01)," m")
+    # Two waiting crossers must leave room at the curb without moving along
+    # the crossing before green. A bus queue should still form a real barrier.
+    for axis in [0,1]:
+        var waiting:Dictionary=sim.crossers.filter(func(w):return w.axis==axis)[0]
+        waiting.moving=false
+        waiting.t=0.
+        var across:Vector3=(waiting.b-waiting.a).normalized()
+        for i in range(32):sim._pass_player(waiting,waiting.a-across*.7,1./60.)
+        check(waiting.sidestep.length()>.70 and absf(waiting.sidestep.dot(across))<.001,"Curb yielding")
+    var queued:Dictionary=sim.walkers.back()
+    sim._pass_player(queued,queued.a,1.)
+    check(queued.sidestep==Vector3.ZERO,"Bus queue drifted")
+
 func _run():
+    _pedestrians()
     _sweep(OFF_ROAD,0.)
     _sweep(OFF_ROAD,0.,true)
     _sweep(Vector3(-55,.05,26),0.)
@@ -63,4 +92,5 @@ func _run():
     for p in streets.collider_pool: check(p.collision_layer==0,"Stale proxy")
     print("26-car collision assignment and reuse. Failures ",errors)
     for i in range(18): await physics_frame
+    check(await preload("res://checks/scene_ready.gd").wait_for_loads(g),"Loading queue did not drain")
     quit(errors)

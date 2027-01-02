@@ -19,16 +19,7 @@ float hash(vec2 p) {
 void vertex(){
     part = floor(UV.x+.5);
     braking = INSTANCE_CUSTOM.a;
-    if(kind==18){
-        if(part==1. || part==7.) COLOR.rgb = INSTANCE_CUSTOM.rgb;
-        if(part>=6.){
-            float angle = sign(VERTEX.x)*(INSTANCE_CUSTOM.a-.5)*(part==6.?1.03:-.80);
-            float pivot = part==6.?.695:1.26;
-            float c=cos(angle),s=sin(angle);
-            VERTEX.yz=mat2(vec2(c,s),vec2(-s,c))*(VERTEX.yz-vec2(pivot,0))+vec2(pivot,0);
-            NORMAL.yz=mat2(vec2(c,s),vec2(-s,c))*NORMAL.yz;
-        }
-    }
+    if(kind==18 && part==1.) COLOR.rgb=INSTANCE_CUSTOM.rgb;
     if(kind==12){
         vec3 root=MODEL_MATRIX[3].xyz;
         float bend=smoothstep(2.9,7.4,VERTEX.y);

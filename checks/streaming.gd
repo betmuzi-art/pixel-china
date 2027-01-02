@@ -44,16 +44,7 @@ func _traffic() -> void:
     check(absf(remote.clock-before-.05)<.001, "Lost a partial remote step")
 
 func _settle() -> void:
-    # Let threaded loads complete even on a cold file cache.
-    var deadline:=Time.get_ticks_msec()+5000
-    for i in range(3):await process_frame
-    while Time.get_ticks_msec()<deadline:
-        await process_frame
-        if game.landmarks.jobs.is_empty() and game.landmarks.loading.is_empty() \
-                and game.district.jobs.is_empty() and game.district.in_flight.is_empty():
-            return
-        if DisplayServer.get_name()=="headless":OS.delay_msec(1)
-    check(false,"Loading queue did not drain")
+    check(await preload("res://checks/scene_ready.gd").wait_for_loads(game),"Loading queue did not drain")
 
 func _run() -> void:
     _traffic()
